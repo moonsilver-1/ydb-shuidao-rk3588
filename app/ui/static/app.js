@@ -619,10 +619,6 @@
     return getFinalPayload().reports || {};
   }
 
-  function getExecutionMeta() {
-    return getFinalPayload().execution_meta || state.trace.execution_meta || {};
-  }
-
   function getSafetyPayload() {
     return state.trace.safety || (state.lastResult && state.lastResult.safety) || {};
   }
@@ -1074,10 +1070,6 @@
     bits.push(`阶段 ${stageLabel}`);
     const rounds = Array.isArray(state.trace.rounds) ? state.trace.rounds.length : 0;
     bits.push(`轮次 ${rounds}`);
-    const executionMeta = getExecutionMeta();
-    if (typeof executionMeta.fallback_used === "boolean") {
-      bits.push(`兜底 ${executionMeta.fallback_used ? "是" : "否"}`);
-    }
     const top = getFinalPayload().top_diagnosis;
     if (top && top.name) {
       bits.push(`主结论 ${top.name}`);
@@ -2632,7 +2624,6 @@
         metaLines.push(`服务商: ${turn.meta.provider}`);
         metaLines.push(`模型: ${turn.meta.model}`);
         metaLines.push(`时延: ${turn.meta.latency_ms} 毫秒`);
-        metaLines.push(`兜底: ${turn.meta.used_fallback ? "是" : "否"}`);
       }
       card.append(inspectorBlock("执行元数据", listNode(metaLines)));
     } else if (node.kind === "summary") {

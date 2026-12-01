@@ -3,10 +3,8 @@ import type { Device, Plot } from '@/types/domain';
 import { RISK_LEVEL_META } from '@/utils/constants';
 
 /**
- * 田间地图：4×2 地块栅格俯视图。
- * - 地块左侧色条标识风险等级，点击选中
- * - 设备以文字徽标标注（CAM/ENV/SOL）
- * 接入 GIS 后可替换为瓦片地图组件，交互契约不变。
+ * 智慧稻田电子沙盘地图（4×2 灌区栅格俯视图）：
+ * - 带有水稻垄沟等高纹理、主灌渠动效与风险状态脉冲标识
  */
 export function FieldMap({
   plots,
@@ -46,56 +44,63 @@ export function FieldMap({
   const KIND_BADGE: Record<Device['kind'], string> = {
     camera: 'CAM',
     env_sensor: 'ENV',
-    soil_sensor: 'SOL',
     edge: 'EDGE',
-    gateway: 'GW',
   };
 
   return (
     <div
       style={{
         position: 'relative',
-        height,
-        background: '#F2F5F3',
-        border: '1px solid #E7ECE9',
-        borderRadius: 10,
+        minHeight: height,
+        background:
+          'radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.09), transparent 52%), linear-gradient(180deg, #EDF4EF 0%, #E6EFEA 100%)',
+        border: '1px solid #D9E6DF',
+        borderRadius: 14,
         padding: 16,
         overflow: 'auto',
       }}
     >
-      {/* 地图顶部标注行 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, color: '#8B96A0' }}>北 ↑ · 农场总平面（示意）</span>
-        <span style={{ display: 'flex', gap: 10, fontSize: 10.5, color: '#8B96A0' }}>
+      {/* 顶部图例栏 */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#4C6157' }}>
+          N ↑ · 金穗一号基地 · 1,860 亩数字稻田沙盘
+        </span>
+        <span style={{ display: 'flex', gap: 10, fontSize: 11, color: '#52665C' }}>
           {(Object.keys(RISK_LEVEL_META) as (keyof typeof RISK_LEVEL_META)[]).map((k) => (
-            <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: RISK_LEVEL_META[k].color }} />
+            <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: RISK_LEVEL_META[k].color,
+                }}
+              />
               {RISK_LEVEL_META[k].label}
             </span>
           ))}
         </span>
       </div>
 
-      {/* 灌溉主渠（横向贯穿） */}
+      {/* 灌溉主渠 */}
       <div
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          height: 7,
-          background: 'repeating-linear-gradient(90deg,#D9E4DC 0 16px,#CBDCCF 16px 32px)',
-          borderRadius: 3,
+          position: 'relative',
+          height: 8,
+          margin: '14px 0 -4px',
+          borderRadius: 99,
+          background:
+            'repeating-linear-gradient(90deg, rgba(14, 165, 233, 0.25) 0 18px, rgba(16, 185, 129, 0.18) 18px 36px)',
+          border: '1px solid rgba(14, 165, 233, 0.22)',
         }}
       />
 
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 14,
-          marginTop: 24,
-          marginBottom: 14,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
+          gap: 12,
+          marginTop: 16,
           position: 'relative',
         }}
       >
@@ -108,107 +113,117 @@ export function FieldMap({
               onClick={() => onSelect?.(p.id)}
               style={{
                 cursor: 'pointer',
-                borderRadius: 8,
-                border: `1px solid ${selectedPlotId === p.id ? '#2E8B62' : '#E4E9E6'}`,
-                borderLeft: `4px solid ${RISK_LEVEL_META[p.riskLevel].color}`,
-                background: '#FFFFFF',
+                borderRadius: 12,
+                border: `1.5px solid ${
+                  selectedPlotId === p.id
+                    ? '#0F7A52'
+                    : hover === p.id
+                      ? RISK_LEVEL_META[p.riskLevel].color
+                      : 'rgba(15, 45, 32, 0.1)'
+                }`,
+                borderTop: `4px solid ${RISK_LEVEL_META[p.riskLevel].color}`,
+                background: 'rgba(255,255,255,0.95)',
                 boxShadow:
                   selectedPlotId === p.id
-                    ? '0 0 0 2px rgba(46,139,98,0.14)'
+                    ? '0 0 0 3px rgba(15, 122, 82, 0.15), 0 10px 24px -8px rgba(11,31,23,0.14)'
                     : hover === p.id
-                      ? '0 2px 8px rgba(24,35,30,0.06)'
-                      : undefined,
-                padding: '11px 12px',
-                minHeight: 138,
-                transition: 'box-shadow .15s, border-color .15s',
+                      ? '0 10px 22px -8px rgba(11, 31, 23, 0.12)'
+                      : '0 2px 8px rgba(11, 31, 23, 0.04)',
+                transform: hover === p.id ? 'translateY(-2px)' : 'none',
+                padding: '12px 13px',
+                minHeight: 142,
+                transition: 'all .2s cubic-bezier(0.2,0.8,0.2,1)',
                 display: 'flex',
                 flexDirection: 'column',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#1F262B' }}>{p.name}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#0F241B' }}>{p.name}</span>
                 <span
                   style={{
                     fontSize: 10.5,
+                    fontWeight: 700,
                     color: RISK_LEVEL_META[p.riskLevel].color,
                     background: RISK_LEVEL_META[p.riskLevel].bg,
                     border: `1px solid ${RISK_LEVEL_META[p.riskLevel].border}`,
-                    borderRadius: 3,
-                    padding: '0 5px',
-                    lineHeight: '17px',
+                    borderRadius: 999,
+                    padding: '0 7px',
+                    lineHeight: '18px',
                   }}
                 >
                   {RISK_LEVEL_META[p.riskLevel].label}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: '#8B96A0', marginTop: 3 }}>
+              <div style={{ fontSize: 11, color: '#6E8278', marginTop: 4 }}>
                 {p.id} · {p.variety} · {p.stage}
               </div>
-              {/* 稻行纹理 + 风险分 */}
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginTop: 'auto' }}>
+
+              {/* 稻垄肌理 + 综合风险大数 */}
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginTop: 'auto', paddingTop: 10 }}>
                 <div
                   style={{
                     flex: 1,
-                    height: 30,
-                    borderRadius: 4,
+                    height: 34,
+                    borderRadius: 7,
                     background:
-                      'repeating-linear-gradient(180deg, rgba(85,134,107,0.14) 0 3px, transparent 3px 8px), #F8FAF8',
-                    border: '1px solid #EEF1EF',
+                      'repeating-linear-gradient(160deg, rgba(16,185,129,0.16) 0 3px, transparent 3px 8px), #F5FAF6',
+                    border: '1px solid #E3EFE8',
+                    position: 'relative',
+                    overflow: 'hidden',
                   }}
-                />
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      bottom: 0,
+                      height: 4,
+                      width: `${p.compositeRisk}%`,
+                      background: RISK_LEVEL_META[p.riskLevel].color,
+                      borderRadius: 99,
+                    }}
+                  />
+                </div>
                 <div style={{ textAlign: 'right' }}>
                   <div
                     className="num"
-                    style={{ fontSize: 17, fontWeight: 600, color: RISK_LEVEL_META[p.riskLevel].color }}
+                    style={{ fontSize: 20, fontWeight: 800, color: RISK_LEVEL_META[p.riskLevel].color, lineHeight: 1 }}
                   >
                     {p.compositeRisk}
                   </div>
-                  <div style={{ fontSize: 9.5, color: '#A5AEB5' }}>综合风险</div>
+                  <div style={{ fontSize: 9.5, color: '#8CA096', marginTop: 2 }}>综合风险</div>
                 </div>
               </div>
-              {/* 设备徽标 */}
+
               {showDevices && (
-                <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
+                <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
                   {(devicesByPlot.get(p.id) ?? []).map((d) => (
                     <span
                       key={d.id}
-                      title={`${d.name} · ${d.status === 'online' ? '在线' : d.status === 'fault' ? '故障' : '离线'}`}
+                      title={d.name}
+                      className="num"
                       style={{
                         fontSize: 9.5,
-                        lineHeight: '15px',
-                        padding: '0 5px',
-                        borderRadius: 3,
-                        background: d.status === 'online' ? '#F0F6F2' : '#F7F0EC',
-                        color: d.status === 'online' ? '#5F8570' : '#C05621',
-                        border: `1px solid ${d.status === 'online' ? '#E1EDE5' : '#F0DBCE'}`,
+                        fontWeight: 600,
+                        lineHeight: '16px',
+                        padding: '0 6px',
+                        borderRadius: 4,
+                        background: '#E8F7F0',
+                        color: '#0F7A52',
+                        border: '1px solid #C6EAD8',
                       }}
                     >
                       {KIND_BADGE[d.kind]}
                     </span>
                   ))}
-                </div>
-              )}
-              {(hover === p.id || selectedPlotId === p.id) && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    fontSize: 10.5,
-                    color: '#64707C',
-                    background: '#F8FAF8',
-                    borderRadius: 4,
-                    padding: '5px 8px',
-                    border: '1px solid #EEF1EF',
-                    lineHeight: 1.7,
-                  }}
-                >
-                  {p.areaMu} 亩 · 管理员 {p.manager}
-                  <br />
-                  视觉 {p.visualRisk} / 环境 {p.envRisk} / 趋势 {p.trendRisk}
+                  <span style={{ marginLeft: 'auto', fontSize: 10.5, color: '#7C9086' }}>
+                    {p.areaMu} 亩
+                  </span>
                 </div>
               )}
             </div>
           ) : (
-            <div key={`empty-${i}`} style={{ minHeight: 138 }} />
+            <div key={`empty-${i}`} style={{ minHeight: 142 }} />
           ),
         )}
       </div>

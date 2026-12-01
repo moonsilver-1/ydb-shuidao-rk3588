@@ -58,53 +58,8 @@ class _MonitorPageState extends State<MonitorPage> {
                     const Text('实时监测', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
                     const SizedBox(height: 4),
                     Text(
-                      _devices.isNotEmpty ? '${_devices.length}个设备在线 · 自动刷新' : '等待设备连接...',
+                      _devices.isNotEmpty ? '${_devices.length}项登记设备 · 自动刷新' : '等待设备连接...',
                       style: const TextStyle(fontSize: 13, color: Colors.white54),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 视频流占位
-                    AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A2E),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white10),
-                        ),
-                        child: Stack(
-                          children: [
-                            const Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.videocam_off, color: Colors.white38, size: 48),
-                                  SizedBox(height: 8),
-                                  Text('视频流待接入', style: TextStyle(color: Colors.white38, fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                            Positioned(
-                              top: 10, left: 10,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.8),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.circle, color: Colors.white, size: 8),
-                                    SizedBox(width: 4),
-                                    Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 20),
 
@@ -171,6 +126,7 @@ class _MonitorPageState extends State<MonitorPage> {
 
   Widget _buildDeviceItem(dynamic d) {
     final isOnline = d['status'] == 'online';
+    final registered = d['status'] == 'registered';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
@@ -180,7 +136,7 @@ class _MonitorPageState extends State<MonitorPage> {
       ),
       child: Row(
         children: [
-          Icon(Icons.router, color: isOnline ? const Color(0xFF66BB6A) : Colors.redAccent, size: 22),
+          Icon(Icons.router, color: isOnline ? const Color(0xFF66BB6A) : registered ? Colors.white54 : Colors.redAccent, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -195,12 +151,12 @@ class _MonitorPageState extends State<MonitorPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: isOnline ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
+              color: isOnline ? Colors.green.withOpacity(0.15) : registered ? Colors.white10 : Colors.red.withOpacity(0.15),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              isOnline ? '在线' : '离线',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isOnline ? const Color(0xFF66BB6A) : Colors.redAccent),
+              isOnline ? '在线' : registered ? '已登记' : '离线',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isOnline ? const Color(0xFF66BB6A) : registered ? Colors.white54 : Colors.redAccent),
             ),
           ),
         ],

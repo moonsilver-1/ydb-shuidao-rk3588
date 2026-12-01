@@ -1,5 +1,5 @@
-import dayjs from 'dayjs';
-import type { Device, EdgeNodeStatus, Plot } from '@/types/domain';
+import site from '../../../app/services/farm_site.json';
+import type { Device, Plot } from '@/types/domain';
 import { makeRng, DEMO_SEED } from '@/mock/random';
 
 const rng = makeRng(DEMO_SEED + 1);
@@ -45,122 +45,9 @@ export const plots: Plot[] = PLOT_DEFS.map((d) => {
   };
 });
 
-/** 设备清单：每地块 1 摄像头 + 1 环境传感器，部分加土壤传感器；2 边缘节点 + 1 网关 */
-export const devices: Device[] = [];
-for (const p of plots) {
-  devices.push({
-    id: `CAM-${p.id}`,
-    name: `${p.name} · 高清枪机`,
-    kind: 'camera',
-    plotId: p.id,
-    model: '海康威视 DS-2CD3T46',
-    protocol: 'GB28181 / RTSP',
-    status: p.id === 'P04' ? 'offline' : 'online',
-    batteryPct: null,
-    signal: rng.int(72, 98),
-    lastHeartbeat: dayjs().subtract(4, 'minute').toISOString(),
-    firmware: 'V5.7.3',
-    streamUrl: `rtsp://edge-01.farm.local/${p.id}/main`,
-  });
-  devices.push({
-    id: `ENV-${p.id}`,
-    name: `${p.name} · 气象站`,
-    kind: 'env_sensor',
-    plotId: p.id,
-    model: '建大仁科 RS-FSXJT',
-    protocol: 'Modbus-RTU / 485',
-    status: 'online',
-    batteryPct: null,
-    signal: rng.int(65, 95),
-    lastHeartbeat: dayjs().subtract(2, 'minute').toISOString(),
-    firmware: 'V2.1.0',
-  });
-  if (['P01', 'P03', 'P05', 'P07'].includes(p.id)) {
-    devices.push({
-      id: `SOIL-${p.id}`,
-      name: `${p.name} · 土壤墒情仪`,
-      kind: 'soil_sensor',
-      plotId: p.id,
-      model: '邯郸清易 QY-100',
-      protocol: 'LoRaWAN',
-      status: p.id === 'P05' ? 'fault' : 'online',
-      batteryPct: rng.int(28, 88),
-      signal: rng.int(54, 82),
-      lastHeartbeat: dayjs().subtract(6, 'minute').toISOString(),
-      firmware: 'V1.8.2',
-    });
-  }
-}
-devices.push(
-  {
-    id: 'EDGE-01',
-    name: '一号边缘计算节点（RK3588）',
-    kind: 'edge',
-    plotId: 'P01',
-    model: '瑞芯微 RK3588 / 8GB',
-    protocol: '以太网',
-    status: 'online',
-    batteryPct: null,
-    signal: 100,
-    lastHeartbeat: dayjs().subtract(1, 'minute').toISOString(),
-    firmware: 'Debian 11 / RKNN 2.3.0',
-  },
-  {
-    id: 'EDGE-02',
-    name: '二号边缘计算节点（RK3588）',
-    kind: 'edge',
-    plotId: 'P07',
-    model: '瑞芯微 RK3588 / 8GB',
-    protocol: '以太网',
-    status: 'online',
-    batteryPct: null,
-    signal: 100,
-    lastHeartbeat: dayjs().subtract(1, 'minute').toISOString(),
-    firmware: 'Debian 11 / RKNN 2.3.0',
-  },
-  {
-    id: 'GW-01',
-    name: '农场物联网关',
-    kind: 'gateway',
-    plotId: null,
-    model: '有人 USR-G806',
-    protocol: '4G / 以太网上联',
-    status: 'online',
-    batteryPct: null,
-    signal: rng.int(80, 92),
-    lastHeartbeat: dayjs().subtract(3, 'minute').toISOString(),
-    firmware: 'V3.4.1',
-  },
-);
-
-export const edgeStatuses: EdgeNodeStatus[] = [
-  {
-    id: 'EDGE-01',
-    name: '一号边缘节点',
-    status: 'online',
-    cpuPct: 63,
-    memPct: 58,
-    npuPct: 71,
-    tempC: 58.4,
-    uptimeHours: 1296,
-    model: 'YOLOv8s-rice-pest v2.3.1',
-    inferenceMs: 38,
-    fps: 12.6,
-  },
-  {
-    id: 'EDGE-02',
-    name: '二号边缘节点',
-    status: 'online',
-    cpuPct: 41,
-    memPct: 46,
-    npuPct: 52,
-    tempC: 52.1,
-    uptimeHours: 984,
-    model: 'YOLOv8s-rice-pest v2.3.1',
-    inferenceMs: 36,
-    fps: 13.4,
-  },
-];
+export const devices = site.devices as Device[];
+export const cameras = devices.filter(device => device.kind === 'camera');
+export const sensorPlots = devices.filter(device => device.kind === 'env_sensor').map(device => device.plotId);
 
 export const plotById = (id: string): Plot => plots.find((p) => p.id === id) ?? plots[0];
 export const deviceById = (id: string): Device | undefined => devices.find((d) => d.id === id);

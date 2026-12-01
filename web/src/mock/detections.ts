@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import type { DetectionBox, DetectionRecord, PestKey, Severity } from '@/types/domain';
 import { makeRng } from '@/mock/random';
-import { plots } from '@/mock/farm';
+import { cameras, plotById } from '@/mock/farm';
 import { computeVisualRisk } from '@/utils/risk';
 
 /**
@@ -90,7 +90,8 @@ let seq = 0;
 
 export const detectionRecords: DetectionRecord[] = (() => {
   const out: DetectionRecord[] = [];
-  for (const p of plots) {
+  for (const camera of cameras) {
+    const p = plotById(camera.plotId);
     const pool = PLOT_PESTS[p.id] ?? ['brown_spot'];
     const intensity = Math.max(0.4, p.visualRisk / 55);
     for (let d = 7; d >= 0; d--) {
@@ -107,7 +108,7 @@ export const detectionRecords: DetectionRecord[] = (() => {
           id: `D${String(seq).padStart(4, '0')}`,
           time: ts.toISOString(),
           plotId: p.id,
-          cameraId: `CAM-${p.id}`,
+          cameraId: camera.id,
           source: k === perDay - 1 && d % 3 === 0 ? 'scheduled_capture' : 'auto_patrol',
           boxes,
           visualRisk: computeVisualRisk(boxes),
@@ -125,6 +126,6 @@ export const detectionById = (id: string): DetectionRecord | undefined =>
   detectionRecords.find((d) => d.id === id);
 
 /** 今日最新一条各摄像头记录（实时监测页用） */
-export const latestDetections: DetectionRecord[] = plots
-  .map((p) => detectionRecords.find((d) => d.plotId === p.id)!)
+export const latestDetections: DetectionRecord[] = cameras
+  .map(camera => detectionRecords.find(d => d.cameraId === camera.id)!)
   .filter(Boolean);

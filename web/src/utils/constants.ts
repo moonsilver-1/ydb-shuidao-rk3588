@@ -1,3 +1,4 @@
+import site from '../../../app/services/farm_site.json';
 import type { PestKey, PestKind, RiskLevel } from '@/types/domain';
 
 /** 品牌色（低饱和农业绿） */
@@ -185,7 +186,7 @@ export const VISION_MODEL = {
 
 export const FARM_INFO = {
   name: '金穗智慧农场 · 一号基地',
-  region: '江苏省泰州市兴化市',
+  region: site.region,
   season: '2026 年中稻季',
   totalAreaMu: 1860,
   riceType: '粳稻 / 籼粳杂交',

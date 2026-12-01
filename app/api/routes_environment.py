@@ -2,6 +2,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
+from app.services.farm_site import SITE
 from app.services.environment_simulator import get_simulator
 
 router = APIRouter(prefix="/api/v1/environment", tags=["environment"])
@@ -58,18 +59,11 @@ async def get_environment_series(
 @router.get("/devices")
 async def get_devices():
     """获取设备列表"""
-    sim = get_simulator()
-    return {
-        "devices": [
-            {
-                "device_id": sim.device_id,
-                "plot_id": sim.plot_id,
-                "name": "边缘节点-001",
-                "status": "online" if sim.running else "offline",
-                "source": "simulator",
-            }
-        ]
-    }
+    return {"devices": [
+        {"device_id": device["id"], "plot_id": device["plotId"], "name": device["name"],
+         "kind": device["kind"], "status": "registered", "source": "inventory"}
+        for device in SITE["devices"]
+    ]}
 
 
 @router.get("/simulator/status")

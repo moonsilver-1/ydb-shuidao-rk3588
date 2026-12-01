@@ -1,13 +1,4 @@
-/**
- * 真实会诊响应适配层。
- *
- * 把后端 POST /api/v1/diagnosis/run 的 RunResponse
- * （run_id / final / reports / execution_meta）映射为前端 ConsultSession：
- * - final.report_packet 的结构化数据 → 四专家 × 两轮的 AgentTurn 发言
- * - final.top_diagnosis / severity_risk → 会诊结论
- * - reports.multi_agent_markdown → 报告抽屉的分节正文
- * 页面只消费 ConsultSession，不感知后端字段。
- */
+/** 将后端会诊事件和最终报告适配为页面数据。 */
 import type {
   AgentKey,
   AgentTurn,
@@ -42,16 +33,11 @@ function dedupe(items: string[]): string[] {
   return Array.from(new Set(items.map((s) => s.trim()).filter(Boolean)));
 }
 
-/** 后端置信度是 "82.25%" / "低" 等文本，统一转成 0~1 数值 */
-function parseConfidence(v: unknown): number {
-  if (typeof v === 'number' && Number.isFinite(v)) return v > 1.5 ? v / 100 : v;
-  const s = str(v).replace('%', '').trim();
-  const n = Number.parseFloat(s);
-  if (Number.isFinite(n)) return n > 1.5 ? n / 100 : n;
-  if (/低|轻/.test(s)) return 0.45;
-  if (/中/.test(s)) return 0.7;
-  if (/高/.test(s)) return 0.88;
-  return 0.75;
+function parseConfidence(value: unknown): number | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const numeric = typeof value === 'number' ? value : /^\d+(?:\.\d+)?%?$/.test(text) ? Number.parseFloat(text) : NaN;
+  if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100) return null;
+  return numeric > 1 || text.endsWith('%') ? numeric / 100 : numeric;
 }
 
 /** 病名 → 前端 8 类标识；匹配不上（如后端仍返回草莓类名）归为 multi */
@@ -101,29 +87,43 @@ function splitMarkdownSections(md: string): { heading: string; body: string }[] 
   return body ? [{ heading: '会诊报告', body }] : [];
 }
 
-function turn(
-  agent: AgentKey,
-  round: number,
-  fields: { label: string; items: string[] }[],
-  latencyMs: number,
-  citations: string[] = [],
-): AgentTurn {
-  const kept = fields.filter((f) => f.items.length > 0);
+const BACKEND_AGENTS: Record<string, AgentKey> = {
+  diagnosis_evidence_officer: 'pest_evidence_officer',
+  differential_officer: 'differential_officer',
+  berry_qa_expert: 'plant_protection_expert',
+  cultivation_management_officer: 'field_management_officer',
+};
+
+export function mapConsultTurn(payload: unknown, round: number): AgentTurn | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const data = payload as Any;
+  const agent = BACKEND_AGENTS[str(data.agent_name)];
+  if (!agent) return null;
+
+  const candidates = Array.isArray(data.top_k_causes) ? data.top_k_causes : [];
+  const fields = [
+    { label: '候选病因', items: candidates.map((item: Any) => [str(item?.name), str(item?.why_like)].filter(Boolean).join('：')).filter(Boolean) },
+    { label: '支持证据', items: list(data.supporting_evidence) },
+    { label: '鉴别与反证', items: list(data.counter_evidence) },
+    { label: '处置建议', items: list(data.actions) },
+    { label: '风险提示', items: list(data.risks) },
+    { label: '复查与补证', items: list(data.questions_to_ask) },
+  ].filter(({ items }) => items.length > 0);
+
   return {
     agent,
     round,
-    fields:
-      kept.length > 0
-        ? kept
-        : [{ label: '本轮发言', items: ['该环节后端未返回结构化内容（可能处于降级输出模式）。'] }],
-    citations,
-    latencyMs,
+    fields,
+    citations: list(data.citations),
+    latencyMs: typeof data.meta?.latency_ms === 'number' ? data.meta.latency_ms : null,
+    usedFallback: data.meta?.used_fallback === true,
   };
 }
 
 export function mapRunResponseToSession(
   data: { run_id?: string; final?: Any; reports?: Any; execution_meta?: Any },
   req: ConsultRequest,
+  turns: AgentTurn[],
 ): ConsultSession {
   const f = (data.final ?? {}) as Any;
   const packet = (f.report_packet ?? {}) as Any;
@@ -131,129 +131,25 @@ export function mapRunResponseToSession(
   const caseSummary = (packet.case_summary ?? dig(f, 'decision_packet', 'case_summary') ?? {}) as Any;
   const actionPlan = (packet.action_plan ?? {}) as Any;
   const safety = (packet.safety_and_followup ?? {}) as Any;
-  const shared = (f.shared_state ?? {}) as Any;
   const reports = (f.reports ?? data.reports ?? {}) as Any;
   const severity = (f.severity_risk ?? {}) as Any;
-  const decisionSupport = (actionPlan.decision_support ??
-    safety.decision_support ??
-    {}) as Any;
 
   const diagnosisName =
     str(top.name) || str(dig(packet, 'report_context', 'primary_diagnosis'));
   const confidenceText = top.confidence ?? dig(packet, 'report_context', 'confidence_label');
-  const visualSummary = str(caseSummary.visual_summary);
   const symptoms = dedupe([...list(caseSummary.observed_symptoms), ...list(f.symptom_summary)]);
   const basis = dedupe(list(dig(packet, 'diagnosis_basis', 'image_specific_basis')));
-  const workingDx = dedupe(list(shared.working_diagnoses));
   const actions = dedupe([...list(actionPlan.actions), ...list(f.actions)]);
-  const controlOptions = dedupe(list(dig(packet, 'berry_qa_guidance', 'control_options')));
   const timeline = (Array.isArray(actionPlan.timeline) ? actionPlan.timeline : []) as Any[];
   const monitoring = dedupe([...list(actionPlan.monitoring_plan), ...list(f.monitoring_plan)]);
-  const safetyNotes = dedupe(list(safety.safety_notes)).slice(0, 3);
   const missingEvidence = dedupe([
     ...list(dig(packet, 'evidence_board', 'missing_evidence')),
     ...(Array.isArray(f.evidence_board) ? list((f.evidence_board[0] ?? {}).missing) : []),
   ]);
-  const keyDiscriminators = (dig(packet, 'uncertainty_management', 'key_discriminators') ??
-    []) as Any[];
   const followups = dedupe([
     ...list(safety.required_followups),
     ...list(f.evidence_to_collect),
   ]);
-  const upgrade = dedupe([
-    ...list(actionPlan.escalation_conditions),
-    ...list(decisionSupport.upgrade_conditions),
-  ]).slice(0, 4);
-  const downgrade = dedupe(list(decisionSupport.downgrade_conditions)).slice(0, 2);
-  const thresholdHints = (Array.isArray(decisionSupport.observe_24_48h)
-    ? decisionSupport.observe_24_48h
-    : []) as Any[];
-  const prognosis = str(safety.prognosis_note);
-  const sufficiency =
-    str(dig(packet, 'final_diagnosis', 'evidence_sufficiency')) || str(f.evidence_sufficiency);
-  const uncertainty =
-    typeof shared.uncertainty_score === 'number' ? shared.uncertainty_score : undefined;
-
-  const baseLatency = Math.round(
-    (Number(dig(reports, 'multi_agent_meta', 'latency_ms')) || 16000) / 8,
-  );
-  const latency = (i: number) => baseLatency + i * 137;
-
-  const turns: AgentTurn[] = [
-    turn(
-      'pest_evidence_officer',
-      1,
-      [
-        { label: '图像可见征象', items: symptoms.slice(0, 6) },
-        { label: '视觉摘要', items: visualSummary ? [visualSummary] : [] },
-        {
-          label: '受害程度与风险',
-          items: [str(severity.spread_risk), str(caseSummary.area_ratio_source_note)],
-        },
-      ],
-      latency(1),
-      str(f.run_id) ? [`视觉分析运行 ${str(f.run_id)}`] : [],
-    ),
-    turn('differential_officer', 1, [
-      {
-        label: '首位判断',
-        items: [diagnosisName ? `${diagnosisName}（置信 ${str(confidenceText) || '—'}）` : ''],
-      },
-      { label: '判断依据', items: basis.slice(0, 3) },
-      { label: '待排除方向', items: workingDx.slice(0, 3) },
-    ], latency(2)),
-    turn('plant_protection_expert', 1, [
-      { label: '今日可执行动作', items: actions.slice(0, 3) },
-      { label: '药剂参考', items: controlOptions.slice(0, 2) },
-      {
-        label: '处置时序',
-        items: timeline.map((t) => {
-          const acts = list(t.actions).slice(0, 2).join('；');
-          return `${str(t.phase) || '处置阶段'}：${acts || str(t.objective)}`;
-        }),
-      },
-    ], latency(3)),
-    turn('field_management_officer', 1, [
-      { label: '监测计划', items: monitoring.slice(0, 3) },
-      { label: '风险提示', items: safetyNotes },
-    ], latency(4)),
-    turn('pest_evidence_officer', 2, [
-      { label: '证据缺口', items: missingEvidence.slice(0, 3) },
-      {
-        label: '关键鉴别点',
-        items: keyDiscriminators.map((k) => str(k.gap)).filter(Boolean).slice(0, 3),
-      },
-    ], latency(5)),
-    turn('differential_officer', 2, [
-      { label: '证据充分性', items: sufficiency ? [sufficiency] : [] },
-      {
-        label: '复核意见',
-        items: [
-          uncertainty != null ? `不确定度评分 ${uncertainty.toFixed(2)}，两轮会诊已收敛` : '',
-          upgrade.length ? `若证据升级：${upgrade[0]}` : '',
-        ],
-      },
-    ], latency(6)),
-    turn('plant_protection_expert', 2, [
-      { label: '升级条件', items: upgrade.slice(0, 3) },
-      { label: '降级条件', items: downgrade },
-      {
-        label: '观察阈值',
-        items: thresholdHints
-          .map((t) => {
-            const item = str(t.item);
-            const hint = str(t.threshold_hint);
-            return item ? `${item}${hint ? `（${hint}）` : ''}` : '';
-          })
-          .filter(Boolean)
-          .slice(0, 3),
-      },
-    ], latency(7)),
-    turn('field_management_officer', 2, [
-      { label: '复查安排', items: followups.slice(0, 4) },
-      { label: '预后判断', items: prognosis ? [prognosis] : [] },
-    ], latency(8)),
-  ];
 
   const judgment =
     str(dig(packet, 'final_diagnosis', 'diagnosis_statement')) ||
@@ -264,6 +160,8 @@ export function mapRunResponseToSession(
   const conclusion: ConsultConclusion = {
     diagnosis: matchPestKey(diagnosisName),
     confidence: parseConfidence(confidenceText),
+    confidenceLabel: str(confidenceText) || undefined,
+    diagnosisLabel: diagnosisName || undefined,
     riskLevel: riskLevelFromSeverity(severity.level ?? str(timeline[0]?.risk_level)),
     judgment,
     evidence: dedupe([...basis, ...symptoms.map((s) => `可见征象：${s}`)]).slice(0, 5),
@@ -272,25 +170,7 @@ export function mapRunResponseToSession(
     observations: dedupe([...list(f.evidence_to_collect), ...missingEvidence]).slice(0, 4),
   };
 
-  let report = splitMarkdownSections(str(dig(reports, 'multi_agent_markdown')));
-  if (report.length === 0) {
-    report = [
-      {
-        heading: '病例摘要',
-        body:
-          [visualSummary, ...symptoms].filter(Boolean).join('；') || '本次会诊未生成图像摘要。',
-      },
-      { heading: '诊断判断与置信说明', body: judgment },
-      {
-        heading: '救治建议与实施路径',
-        body: conclusion.measures.map((s, i) => `${i + 1}. ${s}`).join('\n') || '暂无。',
-      },
-      {
-        heading: '风险边界与复查',
-        body: [prognosis, ...followups].filter(Boolean).join('\n') || '暂无。',
-      },
-    ];
-  }
+  const reportMarkdown = str(reports.multi_agent_markdown);
 
   return {
     id: str(data.run_id) || `S${Date.now().toString().slice(-8)}`,
@@ -302,7 +182,12 @@ export function mapRunResponseToSession(
     useCaseLibrary: req.useCaseLibrary,
     turns,
     conclusion,
-    report,
+    report: splitMarkdownSections(reportMarkdown),
+    reportMarkdown,
+    usedFallback: data.execution_meta?.fallback_used === true ||
+      f.execution_meta?.fallback_used === true ||
+      reports.multi_agent_meta?.used_fallback === true ||
+      turns.some((item) => item.usedFallback),
     kbHits: [],
     similarCases: [],
   };

@@ -38,7 +38,7 @@ export default function HistoryPage() {
     <div>
       <PageHeader
         title="历史记录"
-        subtitle="视觉检测全量归档 · 可追溯每一帧的检测框、置信度与病斑面积"
+        subtitle="查看巡检记录、识别结果与病斑信息"
         extra={
           <Button icon={<DownloadOutlined />}>导出 CSV</Button>
         }

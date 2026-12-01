@@ -156,6 +156,9 @@ class DiagnosisPipeline:
         stage: str = "initial",
         image_bytes: bytes | None = None,
         n_rounds: int | None = None,
+        *,
+        use_knowledge_base: bool = True,
+        use_case_library: bool = True,
     ) -> Iterator[dict[str, Any]]:
         run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid4().hex[:8]}"
         rounds_to_use = n_rounds or self.settings.n_rounds
@@ -166,6 +169,8 @@ class DiagnosisPipeline:
             "case_text": case_text,
             "stage": stage,
             "n_rounds": rounds_to_use,
+            "use_knowledge_base": use_knowledge_base,
+            "use_case_library": use_case_library,
             "timestamp": datetime.now().isoformat(),
         }
         yield {
@@ -224,14 +229,13 @@ class DiagnosisPipeline:
                 }
 
             query = f"{problem_name}\n{case_text}\n{self.retriever.build_signature(caption)}"
-            verified_records = self.case_library.retrieve_text(query, verified=True, k=6)
-            unverified_records = self.case_library.retrieve_text(query, verified=False, k=4)
-            document_records = self.kb.retrieve_documents(query, k=4)
-            kb_evidence = self.retriever.retrieve(
-                caption=caption,
-                candidates=verified_records + unverified_records + document_records,
-                k=4,
-            )
+            candidates = []
+            if use_case_library:
+                candidates.extend(self.case_library.retrieve_text(query, verified=True, k=6))
+                candidates.extend(self.case_library.retrieve_text(query, verified=False, k=4))
+            if use_knowledge_base:
+                candidates.extend(self.kb.retrieve_documents(query, k=4))
+            kb_evidence = self.retriever.retrieve(caption=caption, candidates=candidates, k=4) if candidates else []
             yield {
                 "type": "kb_ready",
                 "run_id": run_id,

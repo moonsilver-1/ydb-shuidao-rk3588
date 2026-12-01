@@ -59,7 +59,7 @@ export default function KnowledgePage() {
     <div>
       <PageHeader
         title="知识库"
-        subtitle="植保知识库 8 个条目 · 水稻病例库 6 例 · 支持语义检索（RAG，接入后端后生效）"
+        subtitle="查询水稻植保知识和参考病例"
       />
 
       <Tabs

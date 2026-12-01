@@ -1,0 +1,61 @@
+{
+  "region": "浙江省杭州市",
+  "latitude": 30.2741,
+  "longitude": 120.1551,
+  "devices": [
+    {
+      "id": "EDGE-01",
+      "name": "RK3588 边缘节点 1",
+      "kind": "edge",
+      "plotId": "P01"
+    },
+    {
+      "id": "EDGE-02",
+      "name": "RK3588 边缘节点 2",
+      "kind": "edge",
+      "plotId": "P03"
+    },
+    {
+      "id": "EDGE-03",
+      "name": "RK3588 边缘节点 3",
+      "kind": "edge",
+      "plotId": "P07"
+    },
+    {
+      "id": "CAM-P01",
+      "name": "田间摄像头 1",
+      "kind": "camera",
+      "plotId": "P01"
+    },
+    {
+      "id": "CAM-P02",
+      "name": "田间摄像头 2",
+      "kind": "camera",
+      "plotId": "P02"
+    },
+    {
+      "id": "CAM-P03",
+      "name": "田间摄像头 3",
+      "kind": "camera",
+      "plotId": "P03"
+    },
+    {
+      "id": "CAM-P07",
+      "name": "田间摄像头 4",
+      "kind": "camera",
+      "plotId": "P07"
+    },
+    {
+      "id": "ENV-P01",
+      "name": "环境传感器组 1",
+      "kind": "env_sensor",
+      "plotId": "P01"
+    },
+    {
+      "id": "ENV-P07",
+      "name": "环境传感器组 2",
+      "kind": "env_sensor",
+      "plotId": "P07"
+    }
+  ]
+}

@@ -73,6 +73,8 @@ async def run_diagnosis_stream(
     stage: str = Form("initial"),
     n_rounds: int = Form(2),
     image: UploadFile = File(...),
+    use_knowledge_base: bool = Form(True),
+    use_case_library: bool = Form(True),
 ) -> StreamingResponse:
     pipeline = get_pipeline(request)
     image_bytes = await image.read()
@@ -86,6 +88,8 @@ async def run_diagnosis_stream(
             stage=stage.strip() or "initial",
             image_bytes=image_bytes,
             n_rounds=n_rounds,
+            use_knowledge_base=use_knowledge_base,
+            use_case_library=use_case_library,
         ):
             yield json.dumps(event, ensure_ascii=False) + "\n"
 

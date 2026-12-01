@@ -12,7 +12,6 @@ import type {
   DashboardStats,
   DetectionRecord,
   Device,
-  EdgeNodeStatus,
   EnvSnapshot,
   KnowledgeDoc,
   Plot,
@@ -22,23 +21,15 @@ import type {
   ConsultRequest,
   ConsultSession,
 } from '@/types/domain';
-import { plots, devices, edgeStatuses } from '@/mock/farm';
+import { plots, devices } from '@/mock/farm';
 import { detectionRecords, latestDetections } from '@/mock/detections';
 import { warningRecords } from '@/mock/warnings';
 import { knowledgeDocs, caseRecords } from '@/mock/knowledge';
 import { genEnvSeries, genLesionAreaSeries, genRiskSeries, MOCK_NOW } from '@/mock/env';
-import { buildConsultSession } from '@/mock/consult';
 import { computeEnvRisk } from '@/utils/risk';
-import { mapRunResponseToSession } from './consultAdapter';
+import { mapConsultTurn, mapRunResponseToSession } from './consultAdapter';
 
 export const USE_MOCK = true;
-
-/**
- * 智能会诊页数据来源开关：true = 上传田间照片调用真实后端
- * POST /api/v1/diagnosis/run（Vite 已将 /api 代理到 127.0.0.1:8000）。
- * 其余页面仍走 USE_MOCK。
- */
-export const CONSULT_USE_REAL_API = false;
 
 /**
  * 后端接口映射（预留）。后端就绪后按此路径实现 fetch 封装：
@@ -52,7 +43,7 @@ export const CONSULT_USE_REAL_API = false;
  * - GET  /api/v1/warnings?status=&level=    → listWarnings
  * - GET  /api/v1/knowledge/docs?q=          → searchKnowledge
  * - GET  /api/v1/cases                      → listCases
- * - POST /api/v1/diagnosis/run              → runConsult（多 Agent 会诊）
+ * - POST /api/v1/diagnosis/run_stream       → runConsult（多 Agent 会诊）
  * - GET  /api/v1/dashboard/stats            → getDashboardStats
  * - WS   /api/v1/stream/detection           → 实时检测帧推送（WebSocket）
  */
@@ -70,7 +61,7 @@ export const ENDPOINTS = {
   riskCompute: '/api/v1/warnings/risk/compute',
   knowledge: '/api/v1/knowledge/docs',
   cases: '/api/v1/cases',
-  diagnosisRun: '/api/v1/diagnosis/run',
+  diagnosisRun: '/api/v1/diagnosis/run_stream',
   dashboardStats: '/api/v1/dashboard/stats',
   detectionStream: '/api/v1/stream/detection',
 } as const;
@@ -121,11 +112,6 @@ export async function listPlots(): Promise<Plot[]> {
 export async function listDevices(): Promise<Device[]> {
   await delay(60);
   return devices;
-}
-
-export async function listEdgeStatuses(): Promise<EdgeNodeStatus[]> {
-  await delay(40);
-  return edgeStatuses;
 }
 
 export async function listDetections(plotId?: string, days = 7): Promise<DetectionRecord[]> {
@@ -285,67 +271,113 @@ export async function listCases(): Promise<CaseRecord[]> {
   return caseRecords;
 }
 
-export async function runConsult(req: ConsultRequest): Promise<ConsultSession> {
-  if (CONSULT_USE_REAL_API) {
-    return runConsultRemote(req);
-  }
-  // Mock 分支：模拟多 Agent 两轮推理耗时
-  await delay(1800);
-  const plot = plots.find((p) => p.id === req.plotId) ?? plots[0];
-  const det =
-    detectionRecords.find((d) => d.id === req.detectionId) ??
-    detectionRecords.find((d) => d.plotId === req.plotId) ??
-    detectionRecords[0];
-  return buildConsultSession(
-    plot,
-    det,
-    req.complaint,
-    req.useKnowledgeBase,
-    req.useCaseLibrary,
-    `S${Date.now().toString().slice(-8)}`,
-  );
+export interface ConsultProgress {
+  message?: string;
+  step?: number;
+  turn?: AgentTurn;
 }
 
-/** 真实多专家会诊：上传田间照片，走 FastAPI 诊断管线 */
-async function runConsultRemote(req: ConsultRequest): Promise<ConsultSession> {
-  if (!req.image) throw new Error('请先上传待会诊的田间照片');
-  const plot = plots.find((p) => p.id === req.plotId) ?? plots[0];
-  const det = detectionRecords.find((d) => d.id === req.detectionId);
-  const context = [
-    `地块：${plot.id} ${plot.name}（品种 ${plot.variety}，${plot.stage}，管理员 ${plot.manager}）`,
-    det
-      ? `关联视觉检测：${det.id}，检出 ${det.boxes.length} 处目标，视觉风险分 ${det.visualRisk}`
-      : '',
-    `田间主诉：${req.complaint}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+type ConsultStreamRecord = {
+  type: string;
+  round?: number;
+  turn?: unknown;
+  detail?: string | { message?: string };
+  result?: Parameters<typeof mapRunResponseToSession>[0];
+};
 
+const CONSULT_STAGE_MESSAGES: Partial<Record<string, string>> = {
+  run_started: '会诊任务已受理',
+  image_processing_started: '正在整理影像与田间描述',
+  caption_ready: '病例摘要已返回',
+  kb_ready: '会诊资料已准备',
+  final_started: '正在汇总专家意见',
+  safety_started: '正在复核处置建议',
+  reports_started: '正在生成报告',
+  reports_ready: '报告已生成并归档',
+};
+
+export async function runConsult(
+  req: ConsultRequest,
+  onProgress: (event: ConsultProgress) => void,
+  signal?: AbortSignal,
+): Promise<ConsultSession> {
+  if (!req.image) throw new Error('请选择会诊照片');
+  const plot = plots.find((item) => item.id === req.plotId);
+  const context = [
+    plot ? '关联地块：' + plot.id + ' ' + plot.name : '',
+    '田间主诉：' + req.complaint,
+  ].filter(Boolean).join('\n');
   const form = new FormData();
-  form.append('problem_name', '水稻病虫害图像诊断报告');
+  form.append('problem_name', '水稻病虫害会诊报告');
   form.append('case_text', context);
-  form.append('stage', 'initial');
   form.append('n_rounds', '2');
+  form.append('use_knowledge_base', String(req.useKnowledgeBase));
+  form.append('use_case_library', String(req.useCaseLibrary));
   form.append('image', req.image, req.image.name || 'upload.jpg');
 
-  let resp: Response;
-  try {
-    resp = await fetch(ENDPOINTS.diagnosisRun, { method: 'POST', body: form });
-  } catch {
-    throw new Error('无法连接会诊服务：请确认后端已启动（127.0.0.1:8000）');
-  }
-  if (!resp.ok) {
-    let detail = `HTTP ${resp.status}`;
-    try {
-      const err = (await resp.json()) as { detail?: unknown };
-      if (typeof err.detail === 'string') detail = err.detail;
-    } catch {
-      // 非 JSON 错误体时保留状态码信息
+  const response = await fetch(ENDPOINTS.diagnosisRun, { method: 'POST', body: form, signal }).catch((error) => {
+    if (signal?.aborted) throw error;
+    throw new Error('无法连接会诊服务，请稍后重试');
+  });
+  if (!response.ok || !response.body) throw new Error('会诊服务暂不可用，请稍后重试');
+
+  const turns: AgentTurn[] = [];
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const readLine = (line: string): ConsultSession | null => {
+    if (!line.trim()) return null;
+    const event = JSON.parse(line) as ConsultStreamRecord;
+    if (event.type === 'error') {
+      const detail = typeof event.detail === 'string' ? event.detail : event.detail?.message;
+      throw new Error(detail || '会诊未能完成');
     }
-    throw new Error(`会诊服务返回错误（${detail}）`);
+    if (event.type === 'complete') {
+      if (!event.result?.final) throw new Error('会诊服务未返回结论');
+      const result = mapRunResponseToSession(event.result, req, turns);
+      if (!result.reportMarkdown) throw new Error('会诊服务未返回完整报告');
+      return result;
+    }
+    if (event.type === 'expert_turn' && typeof event.round === 'number') {
+      const turn = mapConsultTurn(event.turn, event.round);
+      if (turn) {
+        turns.push(turn);
+        onProgress({ turn });
+      }
+    } else if (event.type === 'round_started' && typeof event.round === 'number') {
+      onProgress({ step: Math.min(1, event.round - 1), message: '正在进行第 ' + event.round + ' 轮会诊' });
+    } else if (event.type === 'round_summary_started' && typeof event.round === 'number') {
+      onProgress({ message: '正在汇总第 ' + event.round + ' 轮意见' });
+    } else {
+      const message = CONSULT_STAGE_MESSAGES[event.type];
+      if (message) {
+        const finalizing = ['final_started', 'safety_started', 'reports_started', 'reports_ready'].includes(event.type);
+        onProgress({ message, step: finalizing ? 2 : undefined });
+      }
+    }
+    return null;
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = done ? '' : lines.pop() ?? '';
+      for (const line of lines) {
+        const result = readLine(line);
+        if (result) return result;
+      }
+      if (done) throw new Error('会诊连接已中断，未收到最终报告');
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      // The request may already be canceled or disconnected.
+    }
+    reader.releaseLock();
   }
-  const data = await resp.json();
-  return mapRunResponseToSession(data, req);
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -357,7 +389,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const yesterdayWarnings = warningRecords.filter(
     (w) => dayjs(w.time).format('YYYY-MM-DD') === yesterday,
   );
-  const online = devices.filter((d) => d.status === 'online').length;
   const env = genEnvSeries('24h');
   const calibrated = calibratedPlots();
   return {
@@ -368,8 +399,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     ).length,
     totalPlots: calibrated.length,
     todayDetections: detectionRecords.filter((d) => isToday(d.time)).length,
-    deviceOnlineRate: Math.round((online / devices.length) * 1000) / 10,
-    onlineDevices: online,
     totalDevices: devices.length,
     avgHumidity: Math.round((env.reduce((a, b) => a + b.humidity, 0) / env.length) * 10) / 10,
     avgTemperature: Math.round((env.reduce((a, b) => a + b.temperature, 0) / env.length) * 10) / 10,
@@ -398,18 +427,19 @@ export function orderTurns(turns: AgentTurn[]): AgentTurn[] {
 export interface ClassifyResult {
   top1Class: string;
   top1Confidence: number;
-  top5: { cls: string; confidence: number }[];
+  top5: { cls: string; cls_cn: string; confidence: number }[];
   inferenceMs: number;
   filename: string;
 }
 
-export async function classifyImage(file: File): Promise<ClassifyResult> {
+export async function classifyImage(file: File, modelId?: string, signal?: AbortSignal): Promise<ClassifyResult> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch('/api/v1/vision/image', { method: 'POST', body: form });
+  const query = modelId ? `?${new URLSearchParams({ model_id: modelId })}` : '';
+  const res = await fetch(`/api/v1/vision/image${query}`, { method: 'POST', body: form, signal });
   if (!res.ok) {
-    const detail = await res.text().catch(() => `HTTP ${res.status}`);
-    throw new Error(`识别失败：${detail}`);
+    const error = await res.json().catch(() => null);
+    throw new Error(typeof error?.detail === 'string' ? error.detail : `分类请求失败（HTTP ${res.status}）`);
   }
   const data = await res.json();
   return {
@@ -444,96 +474,45 @@ export interface TextDiagnosisResult {
   recommendations: string[];
 }
 
-/** 文字症状诊断 Mock 数据 */
-const MOCK_TEXT_DIAGNOSIS: Record<string, TextDiagnosisResult> = {
-  default: {
-    matches: [
-      {
-        diseaseKey: 'rice_blast',
-        diseaseName: '稻瘟病',
-        diseaseNameEn: 'Rice Blast',
-        matchScore: 0.72,
-        matchedKeywords: ['褐色', '斑点', '病斑'],
-        symptoms: ['叶片出现梭形病斑', '病斑中央灰白，边缘褐色'],
-        severityWeight: 0.9,
-        treatment: ['喷施三环唑或稻瘟灵杀菌剂', '发病初期每7天喷施一次，连续2-3次'],
-        prevention: ['选用抗病品种', '合理施肥，避免偏施氮肥'],
-        favorable: '适温（24-28°C）高湿（RH>90%）易发',
-      },
-      {
-        diseaseKey: 'brown_spot',
-        diseaseName: '褐斑病',
-        diseaseNameEn: 'Brown Spot',
-        matchScore: 0.58,
-        matchedKeywords: ['褐色', '斑点'],
-        symptoms: ['叶片出现褐色小斑点', '病斑椭圆形，边缘深褐'],
-        severityWeight: 0.7,
-        treatment: ['喷施苯醚甲环唑或咪鲜胺', '增施钾肥和硅肥提高抗性'],
-        prevention: ['增施有机肥和钾肥', '及时清除病残体'],
-        favorable: '缺肥、植株衰弱时易发',
-      },
-    ],
-    topMatch: null,
-    riskLevel: 'high',
-    riskScore: 65,
-    summary: '根据症状描述，最可能的病害为「稻瘟病」（Rice Blast），匹配度 72%，风险等级：高（风险分 65）。',
-    recommendations: ['喷施三环唑或稻瘟灵杀菌剂', '发病初期每7天喷施一次，连续2-3次'],
-  },
-};
-
 export async function diagnoseByText(text: string): Promise<TextDiagnosisResult> {
-  if (!USE_MOCK) {
-    try {
-      const res = await fetch('/api/v1/multimodal/text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-      });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => `HTTP ${res.status}`);
-        throw new Error(`诊断失败：${detail}`);
-      }
-      const data = await res.json();
-      return {
-        matches: (data.matches ?? []).map((m: any) => ({
-          diseaseKey: m.disease_key,
-          diseaseName: m.disease_name,
-          diseaseNameEn: m.disease_name_en,
-          matchScore: m.match_score,
-          matchedKeywords: m.matched_keywords ?? [],
-          symptoms: m.symptoms ?? [],
-          severityWeight: m.severity_weight,
-          treatment: m.treatment ?? [],
-          prevention: m.prevention ?? [],
-          favorable: m.favorable ?? '',
-        })),
-        topMatch: data.top_match ? {
-          diseaseKey: data.top_match.disease_key,
-          diseaseName: data.top_match.disease_name,
-          diseaseNameEn: data.top_match.disease_name_en,
-          matchScore: data.top_match.match_score,
-          matchedKeywords: data.top_match.matched_keywords ?? [],
-          symptoms: data.top_match.symptoms ?? [],
-          severityWeight: data.top_match.severity_weight,
-          treatment: data.top_match.treatment ?? [],
-          prevention: data.top_match.prevention ?? [],
-          favorable: data.top_match.favorable ?? '',
-        } : null,
-        riskLevel: data.risk_level ?? 'low',
-        riskScore: data.risk_score ?? 0,
-        summary: data.summary ?? '',
-        recommendations: data.recommendations ?? [],
-      };
-    } catch {
-      // fallthrough to mock
-    }
-  }
-  await delay(800);
-  const mock = MOCK_TEXT_DIAGNOSIS.default;
+  const response = await fetch('/api/v1/multimodal/text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) throw new Error('文字诊断暂不可用，请稍后重试');
+
+  const data = await response.json();
+  const readMatch = (match: {
+    disease_key: string;
+    disease_name: string;
+    disease_name_en: string;
+    match_score: number;
+    matched_keywords?: string[];
+    symptoms?: string[];
+    severity_weight: number;
+    treatment?: string[];
+    prevention?: string[];
+    favorable?: string;
+  }): TextDiagnosisMatch => ({
+    diseaseKey: match.disease_key,
+    diseaseName: match.disease_name,
+    diseaseNameEn: match.disease_name_en,
+    matchScore: match.match_score,
+    matchedKeywords: match.matched_keywords ?? [],
+    symptoms: match.symptoms ?? [],
+    severityWeight: match.severity_weight,
+    treatment: match.treatment ?? [],
+    prevention: match.prevention ?? [],
+    favorable: match.favorable ?? '',
+  });
+
   return {
-    ...mock,
-    topMatch: mock.matches[0] ?? null,
-    summary: mock.summary.replace('72%', `${Math.floor(60 + Math.random() * 20)}%`),
-    riskScore: Math.floor(55 + Math.random() * 20),
+    matches: (data.matches ?? []).map(readMatch),
+    topMatch: data.top_match ? readMatch(data.top_match) : null,
+    riskLevel: data.risk_level,
+    riskScore: data.risk_score,
+    summary: data.summary,
+    recommendations: data.recommendations ?? [],
   };
 }

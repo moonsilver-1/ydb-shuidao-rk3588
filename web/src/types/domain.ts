@@ -30,7 +30,7 @@ export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 export type WarningStatus = 'pending' | 'processing' | 'resolved' | 'acknowledged' | 'closed';
 
 /** 设备类型 */
-export type DeviceKind = 'camera' | 'env_sensor' | 'soil_sensor' | 'edge' | 'gateway';
+export type DeviceKind = 'camera' | 'env_sensor' | 'edge';
 
 /** 设备在线状态 */
 export type DeviceStatus = 'online' | 'offline' | 'fault';
@@ -93,31 +93,7 @@ export interface Device {
   id: string;
   name: string;
   kind: DeviceKind;
-  plotId: string | null;
-  model: string;
-  protocol: string;
-  status: DeviceStatus;
-  batteryPct: number | null;
-  signal: number; // 0-100
-  lastHeartbeat: string; // ISO
-  firmware: string;
-  /** 摄像头流地址（预留） */
-  streamUrl?: string;
-}
-
-/** 边缘节点运行状态（RK3588） */
-export interface EdgeNodeStatus {
-  id: string;
-  name: string;
-  status: DeviceStatus;
-  cpuPct: number;
-  memPct: number;
-  npuPct: number;
-  tempC: number;
-  uptimeHours: number;
-  model: string;
-  inferenceMs: number;
-  fps: number;
+  plotId: string;
 }
 
 /** 环境指标键 */
@@ -216,13 +192,16 @@ export interface AgentTurn {
   /** 结构化要点，键名与后端 protocol_schema 字段对齐 */
   fields: { label: string; items: string[] }[];
   citations: string[];
-  latencyMs: number;
+  latencyMs: number | null;
+  usedFallback?: boolean;
 }
 
 /** 会诊结论 */
 export interface ConsultConclusion {
   diagnosis: PestKey | 'multi';
-  confidence: number;
+  confidence: number | null;
+  confidenceLabel?: string;
+  diagnosisLabel?: string;
   riskLevel: RiskLevel;
   judgment: string;
   evidence: string[];
@@ -243,6 +222,8 @@ export interface ConsultSession {
   turns: AgentTurn[];
   conclusion: ConsultConclusion | null;
   report: { heading: string; body: string }[] | null;
+  reportMarkdown?: string;
+  usedFallback?: boolean;
   kbHits: { docId: string; title: string; snippet: string; score: number }[];
   similarCases: { caseId: string; similarity: number }[];
 }
@@ -265,8 +246,6 @@ export interface DashboardStats {
   highRiskPlots: number;
   totalPlots: number;
   todayDetections: number;
-  deviceOnlineRate: number;
-  onlineDevices: number;
   totalDevices: number;
   avgHumidity: number;
   avgTemperature: number;

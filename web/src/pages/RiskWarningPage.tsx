@@ -3,9 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
-  ExportOutlined,
   ReloadOutlined,
-  SendOutlined,
   StopOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
@@ -16,7 +14,6 @@ import {
   Descriptions,
   Drawer,
   Empty,
-  Modal,
   Progress,
   Radio,
   Row,
@@ -27,7 +24,6 @@ import {
   Tabs,
   Tag,
   Timeline,
-  Typography,
   message,
 } from 'antd';
 import type { WarningRecord } from '@/types/domain';
@@ -48,7 +44,6 @@ export default function RiskWarningPage() {
   const [activeId, setActiveId] = useState<string | null>(searchParams.get('id'));
   const [statusFilter, setStatusFilter] = useState<'all' | WarningRecord['status']>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | 'high' | 'critical'>('all');
-  const [dispatchOpen, setDispatchOpen] = useState(false);
   const [timelineData, setTimelineData] = useState<Awaited<ReturnType<typeof getRiskSeries>>>([]);
   const [areaData, setAreaData] = useState<Awaited<ReturnType<typeof getLesionAreaSeries>>>([]);
   const [loading, setLoading] = useState(true);
@@ -142,10 +137,6 @@ export default function RiskWarningPage() {
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>
-            <Button icon={<ExportOutlined />}>导出报表</Button>
-            <Button type="primary" icon={<SendOutlined />} onClick={() => setDispatchOpen(true)}>
-              一键派单
-            </Button>
           </Space>
         }
       />
@@ -325,19 +316,6 @@ export default function RiskWarningPage() {
             <Card
               size="small"
               title={`预警详情 · ${active.id}`}
-              extra={
-                active.status === 'pending' && (
-                  <Button
-                    size="small"
-                    type="primary"
-                    onClick={() => {
-                      setDispatchOpen(true);
-                    }}
-                  >
-                    处置派单
-                  </Button>
-                )
-              }
             >
               <Descriptions size="small" column={1} style={{ marginBottom: 8 }}>
                 <Descriptions.Item label="预警对象">
@@ -439,34 +417,6 @@ export default function RiskWarningPage() {
         </Row>
       )}
 
-      <Modal
-        title="预警处置派单"
-        open={dispatchOpen}
-        onOk={() => {
-          setDispatchOpen(false);
-          message.success('派单成功：已通知地块管理员与植保服务队（模拟）');
-        }}
-        onCancel={() => setDispatchOpen(false)}
-        okText="确认派单"
-        cancelText="取消"
-      >
-        <Descriptions size="small" column={1} style={{ marginTop: 8 }}>
-          <Descriptions.Item label="预警">{active?.id} · {pestName(active?.pest ?? 'multi')}</Descriptions.Item>
-          <Descriptions.Item label="地块">{active ? plotById(active.plotId).name : '-'}</Descriptions.Item>
-          <Descriptions.Item label="处置时限">
-            {active?.level === 'critical' ? '24 小时内' : '48 小时内'}
-          </Descriptions.Item>
-          <Descriptions.Item label="派发对象">
-            {active ? plotById(active.plotId).manager : '-'}（地块管理员）、植保服务队
-          </Descriptions.Item>
-          <Descriptions.Item label="附带材料">
-            检测截图、风险构成说明、防治方案（{active?.advice.length ?? 0} 条）
-          </Descriptions.Item>
-        </Descriptions>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          派单后预警状态将变更为"处置中"，并在防治复查通过后自动解除。接入后端后通过企业微信/短信通道推送。
-        </Typography.Text>
-      </Modal>
     </div>
   );
 }

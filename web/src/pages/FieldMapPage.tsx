@@ -117,10 +117,7 @@ export default function FieldMapPage() {
                     <List.Item style={{ padding: '7px 0' }}>
                       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 12.5, fontWeight: 500 }}>{d.name}</span>
-                        <span style={{ fontSize: 11, color: '#8B96A0' }}>{d.model}</span>
-                        <span style={{ marginLeft: 'auto', fontSize: 11, color: d.status === 'online' ? '#3D8B5F' : d.status === 'fault' ? '#C05621' : '#98A2A9' }}>
-                          ● {d.status === 'online' ? '在线' : d.status === 'fault' ? '故障' : '离线'} · {fromNow(d.lastHeartbeat)}
-                        </span>
+                        <span style={{ marginLeft: 'auto' }}>{d.id}</span>
                       </div>
                     </List.Item>
                   )}

@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from typing import Optional
 import uuid
 import os
+import re
 import time
 import asyncio
 import logging
@@ -28,7 +29,10 @@ async def upload_video(
     save_record: bool = Form(default=True),
 ):
     job_id = str(uuid.uuid4())[:8]
-    upload_path = os.path.join(UPLOAD_DIR, f"{job_id}_{file.filename}")
+    extension = os.path.splitext(file.filename or "")[1].lower()
+    if not re.fullmatch(r"\.[a-z0-9]{1,10}", extension):
+        extension = ".bin"
+    upload_path = os.path.join(UPLOAD_DIR, job_id + extension)
     with open(upload_path, "wb") as f:
         content = await file.read()
         f.write(content)
@@ -167,6 +171,10 @@ async def _process_video(job_id: str):
 
         cap.release()
         out.release()
+        if processed == 0:
+            job["status"] = "failed"
+            job["error"] = "No readable video frames"
+            return
 
         job["status"] = "completed"
         job["progress"] = 100

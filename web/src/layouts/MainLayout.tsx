@@ -1,266 +1,159 @@
-import { useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ApiOutlined,
-  ApartmentOutlined,
-  BellOutlined,
-  DashboardOutlined,
-  ExperimentOutlined,
-  FundOutlined,
-  HistoryOutlined,
-  MenuOutlined,
-  MonitorOutlined,
-  ReadOutlined,
-  ScanOutlined,
-  SearchOutlined,
-  SettingOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
-import { Avatar, Badge, Breadcrumb, Dropdown, Input, Layout, Menu, Tooltip, theme } from 'antd';
-import { FARM_INFO } from '@/utils/constants';
-import { warningRecords } from '@/mock/warnings';
+import FarmWeather from '@/components/FarmWeather';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Bot, Camera, Cpu, Layers, Layers3, Leaf, Microscope, Monitor, Sprout, Zap } from 'lucide-react';
+import { useEngineMode } from '@/context/EngineModeContext';
+import { AgentBackgroundDock } from '@/components/AgentBackgroundDock';
+import { LongReportReader } from '@/components/LongReportReader';
 
-const MENU_ITEMS = [
-  { key: 'group-monitor', label: '监测预警', type: 'group' as const, children: [
-    { key: '/dashboard', icon: <DashboardOutlined />, label: '首页概览' },
-    { key: '/live', icon: <MonitorOutlined />, label: '实时监测' },
-    { key: '/identify', icon: <ScanOutlined />, label: '病虫害识别' },
-    { key: '/environment', icon: <FundOutlined />, label: '环境监测' },
-    { key: '/warnings', icon: <ThunderboltOutlined />, label: '风险预警' },
-  ]},
-  { key: 'group-diag', label: '智能诊断', type: 'group' as const, children: [
-    { key: '/consult', icon: <ExperimentOutlined />, label: '智能会诊' },
-    { key: '/map', icon: <ApartmentOutlined />, label: '田间地图' },
-    { key: '/knowledge', icon: <ReadOutlined />, label: '知识库' },
-  ]},
-  { key: 'group-ops', label: '运维管理', type: 'group' as const, children: [
-    { key: '/devices', icon: <ApiOutlined />, label: '设备管理' },
-    { key: '/history', icon: <HistoryOutlined />, label: '历史记录' },
-    { key: '/settings', icon: <SettingOutlined />, label: '系统设置' },
-  ]},
+const areas = [
+  {
+    title: '现场监测',
+    icon: Camera,
+    pages: [
+      { path: '/rk3588', name: '边缘采集' },
+      { path: '/live', name: '视觉巡检' },
+    ],
+  },
+  {
+    title: '病害诊断',
+    icon: Microscope,
+    pages: [
+      { path: '/identify', name: '影像与症状识别' },
+      { path: '/consult', name: '专家会诊' },
+      { path: '/history', name: '诊断档案' },
+      { path: '/knowledge', name: '植保知识' },
+    ],
+  },
+  {
+    title: '田间管理',
+    icon: Sprout,
+    pages: [
+      { path: '/dashboard', name: '农场概览' },
+      { path: '/map', name: '地块地图' },
+      { path: '/environment', name: '环境监测' },
+      { path: '/warnings', name: '风险预警' },
+    ],
+  },
+  {
+    title: '设备设置',
+    icon: Cpu,
+    pages: [
+      { path: '/devices', name: '设备管理' },
+      { path: '/settings', name: '系统配置' },
+    ],
+  },
 ];
-
-const BOTTOM_NAV_ITEMS = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: '首页' },
-  { key: '/live', icon: <MonitorOutlined />, label: '监测' },
-  { key: '/identify', icon: <ScanOutlined />, label: '识别' },
-  { key: '/environment', icon: <FundOutlined />, label: '环境' },
-  { key: '/warnings', icon: <ThunderboltOutlined />, label: '预警' },
-];
-
-const PATH_NAMES: Record<string, string> = {
-  '/dashboard': '首页概览',
-  '/live': '实时监测',
-  '/identify': '病虫害识别',
-  '/environment': '环境监测',
-  '/warnings': '风险预警',
-  '/consult': '智能会诊',
-  '/map': '田间地图',
-  '/knowledge': '知识库',
-  '/devices': '设备管理',
-  '/history': '历史记录',
-  '/settings': '系统设置',
-};
 
 export default function MainLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileSiderOpen, setMobileSiderOpen] = useState(false);
-  const { token } = theme.useToken();
-  const pendingCount = useMemo(
-    () => warningRecords.filter((w) => w.status === 'pending').length,
-    [],
-  );
+  const { pathname, search } = useLocation();
+  const active = areas.find((area) => area.pages.some((page) => page.path === pathname)) ?? areas[0];
+  const { runningCount, dockExpanded, inferenceRoute, setInferenceRoute } = useEngineMode();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
-  const handleMenuClick = ({ key }: { key: string }) => {
-    navigate(key);
-    setMobileSiderOpen(false);
-  };
-
-  const handleBottomNavClick = (key: string) => {
-    navigate(key);
-  };
+  // RK3588 板端轻量实时监测屏（?display=1）
+  if (pathname === '/rk3588' && new URLSearchParams(search).get('display') === '1') {
+    return (
+      <main className="edge-screen">
+        <Outlet />
+        {(runningCount > 0 || dockExpanded) && <AgentBackgroundDock />}
+        <LongReportReader />
+      </main>
+    );
+  }
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      {/* 侧边栏 - 移动端抽屉模式 */}
-      <Layout.Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        width={208}
-        className={mobileSiderOpen ? 'main-layout-sider sider-mobile-open' : 'main-layout-sider'}
-        style={{
-          borderRight: `1px solid ${token.colorBorderSecondary}`,
-          overflow: 'auto',
-          height: '100vh',
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          bottom: 0,
-        }}
-      >
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '0 16px',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-          }}
-        >
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              background: '#2E8B62',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 21c0-6 0-9 0-11M12 10c0-2-1.5-4-4-4 0 2.5 1.5 4 4 4zm0 0c0-2 1.5-4 4-4 0 2.5-1.5 4-4 4zm0 4c0-2-1.5-4-4-4 0 2.5 1.5 4 4 4zm0 0c0-2 1.5-4 4-4 0 2.5-1.5 4-4 4z"
-                stroke="#fff"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          {!collapsed && (
-            <div style={{ lineHeight: 1.2 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#1F262B', letterSpacing: 0.5 }}>
-                稻影知微
-              </div>
-              <div style={{ fontSize: 10, color: '#8B96A0', marginTop: 1 }}>
-                水稻病虫害智能监测预警
-              </div>
-            </div>
-          )}
-        </div>
-        <Menu
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          items={MENU_ITEMS}
-          onClick={handleMenuClick}
-          style={{ borderInlineEnd: 'none', paddingTop: 4, paddingBottom: 24 }}
-        />
-      </Layout.Sider>
+    <div className="field-app">
+      <header className="field-header">
+        <div className="field-bar">
+          <Link to="/rk3588" className="field-brand" aria-label="稻影知微首页">
+            <span className="field-brand-icon">
+              <Leaf size={21} />
+            </span>
+            <span className="field-brand-copy">
+              <strong>稻影知微</strong>
+              <span lang="en">RICEGUARD · DUAL ENGINE</span>
+            </span>
+          </Link>
 
-      {/* 移动端遮罩 */}
-      {mobileSiderOpen && (
-        <div className="mobile-overlay" onClick={() => setMobileSiderOpen(false)} />
-      )}
+          <nav className="field-areas" aria-label="工作区">
+            {areas.map((area) => (
+              <Link
+                key={area.title}
+                to={area.pages[0].path}
+                className={area === active ? 'selected' : ''}
+                aria-current={area === active ? 'true' : undefined}
+              >
+                <area.icon size={16} />
+                <span>{area.title}</span>
+              </Link>
+            ))}
+          </nav>
 
-      <Layout
-        className="main-layout-content"
-        style={{ marginLeft: collapsed ? 80 : 208, transition: 'margin-left .2s' }}
-      >
-        <Layout.Header
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 20px',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
-            {/* 移动端菜单按钮 */}
-            <div className="mobile-menu-btn" onClick={() => setMobileSiderOpen(true)}>
-              <MenuOutlined style={{ fontSize: 18, color: '#3D474F' }} />
+          {/* 顶部快捷双模三路切换胶囊 + 板端监测屏直达 */}
+          <div className="field-header-tools">
+            <div className="header-route-switcher" role="group" aria-label="推理模式快速切换">
+              <button
+                type="button"
+                className={inferenceRoute === 'online_agent' ? 'active-agent' : ''}
+                onClick={() => setInferenceRoute('online_agent')}
+                title="在线推理：多 Agent 深度解析与长文档"
+              >
+                <Bot size={12} />
+                <span>在线·Agent</span>
+              </button>
+              <button
+                type="button"
+                className={inferenceRoute === 'offline_yolo' ? 'active-yolo' : ''}
+                onClick={() => setInferenceRoute('offline_yolo')}
+                title="离线推理（不需要网络）：YOLO 模型直接推理"
+              >
+                <Zap size={12} />
+                <span>离线·YOLO</span>
+              </button>
+              <button
+                type="button"
+                className={inferenceRoute === 'offline_fusion' ? 'active-online' : ''}
+                onClick={() => setInferenceRoute('offline_fusion')}
+                title="离线推理（不需要网络）：本地视觉融合 + DeepSeek 离线协同"
+              >
+                <Layers size={12} />
+                <span>离线·融合协同</span>
+              </button>
             </div>
-            <Breadcrumb
-              items={[
-                { title: '稻影知微' },
-                { title: <b style={{ fontWeight: 600, color: '#2B333A' }}>{PATH_NAMES[location.pathname] ?? '首页概览'}</b> },
-              ]}
-              style={{ flexShrink: 0 }}
-            />
-            <Input
-              className="header-search-input"
-              prefix={<SearchOutlined style={{ color: '#9AA6AF' }} />}
-              placeholder="搜索地块、设备、病虫害或知识条目…"
-              size="middle"
-              style={{ background: '#F4F6F5', maxWidth: 340 }}
-              onPressEnter={(e) => {
-                const v = (e.target as HTMLInputElement).value.trim();
-                if (v) navigate(`/knowledge?q=${encodeURIComponent(v)}`);
-              }}
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-            <Tooltip title="演示数据环境 · 每日 17:42 同步">
-              <span className="header-status-text" style={{ fontSize: 12, color: '#64707C' }}>
-                <span className="status-dot online pulse" />
-                边缘节点 2/2 在线
-              </span>
-            </Tooltip>
-            <Badge count={pendingCount} size="small" offset={[-2, 2]}>
-              <BellOutlined
-                style={{ fontSize: 16, color: '#5A6570', cursor: 'pointer' }}
-                onClick={() => navigate('/warnings')}
-              />
-            </Badge>
-            <Dropdown
-              menu={{
-                items: [
-                  { key: 'farm', label: FARM_INFO.name, disabled: true },
-                  { type: 'divider' },
-                  { key: 'profile', label: '个人中心' },
-                  { key: 'logout', label: '退出登录' },
-                ],
-              }}
+            <a
+              className="header-board-link"
+              href="/rk3588?display=1"
+              target="_blank"
+              rel="noreferrer"
+              title="打开 RK3588 板端轻量实时监测屏"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <Avatar size={28} style={{ background: '#5B8D73', fontSize: 12 }}>
-                  稼
-                </Avatar>
-                <span style={{ fontSize: 13, color: '#3D474F' }} className="mobile-hide">
-                  王稼先
-                </span>
-              </div>
-            </Dropdown>
+              <Monitor size={14} />
+              <span>板端屏</span>
+            </a>
           </div>
-        </Layout.Header>
-        <Layout.Content style={{ padding: 16, minHeight: 'calc(100vh - 56px)' }}>
-          <Outlet />
-        </Layout.Content>
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '10px 0 14px',
-            fontSize: 11,
-            color: '#A5AEB5',
-          }}
-          className="mobile-hide"
-        >
-          稻影知微 RiceGuard · 演示版 v0.1 · 数据为模拟数据，仅用于比赛演示
         </div>
-      </Layout>
+      </header>
 
-      {/* 移动端底部导航栏 */}
-      <div className="bottom-nav">
-        {BOTTOM_NAV_ITEMS.map((item) => (
-          <div
-            key={item.key}
-            className={`bottom-nav-item ${location.pathname === item.key ? 'active' : ''}`}
-            onClick={() => handleBottomNavClick(item.key)}
-          >
-            {item.icon}
-            <span className="bottom-nav-label">{item.label}</span>
-          </div>
-        ))}
-      </div>
-    </Layout>
+      <main className="field-main">
+        <div className="field-subbar">
+          <nav className="field-tabs" aria-label={active.title + '页面'}>
+            <Layers3 size={15} aria-hidden="true" />
+            {active.pages.map((page) => (
+              <NavLink key={page.path} to={page.path}>
+                {page.name}
+              </NavLink>
+            ))}
+          </nav>
+          <FarmWeather />
+        </div>
+        <Outlet />
+      </main>
+
+      {(runningCount > 0 || dockExpanded) && <AgentBackgroundDock />}
+      <LongReportReader />
+    </div>
   );
 }

@@ -2,6 +2,8 @@
 
 面向智慧大田场景的水稻病虫害智能监测与预警系统（大田农作物病虫害智能检测与预警赛题参赛项目）。系统由 **RK3588 边缘终端** 接入 RGB 摄像头与温度、空气湿度、光照、土壤含水率等传感器，完成本地视觉推理与环境数据汇聚；Web 端融合视觉风险、环境风险与历史趋势形成综合风险分级预警，并提供多 Agent 智能会诊与防治决策支持。
 
+板端部署、迁移包构建和 NPU 自检见 [RK3588 迁移说明](scripts/rk3588/README.md)。
+
 ## 功能特性
 
 - **多模态识别**：支持文字描述、静态图片、视频文件三种输入方式
@@ -104,7 +106,7 @@ Vite 已配置 `/api` 代理到 `http://127.0.0.1:8000`。
 ```bash
 pip install -r requirements.txt
 cp .env.example .env   # 填入 LLM 配置
-python -m uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.api.main:app --reload --port 8000
 ```
 
 ### 一键启动
@@ -118,8 +120,7 @@ run_frontend.bat  # 仅启动前端
 
 ### Mock / 真实模式切换
 
-前端 `src/api/services.ts` 中 `USE_MOCK = true` 为演示模式（不依赖后端），
-设为 `false` 后自动调用真实后端接口。
+前端 `web/src/api/services.ts` 中的 `USE_MOCK` 控制使用模拟数据的页面。图片诊断的「在线 · YOLO 融合分类」直接调用后端，启动后端后即可点击现有演示样本或上传图片。
 
 ## API 接口
 
@@ -127,7 +128,7 @@ run_frontend.bat  # 仅启动前端
 
 | 接口 | 方法 | 说明 |
 | --- | --- | --- |
-| `/api/v1/vision/image` | POST | 图片分类识别 |
+| `/api/v1/vision/image` | POST | 图片分类识别。传入 `?model_id=rice_cls_sota` 使用融合模型，默认使用边缘分类模型 |
 | `/api/v1/vision/models` | GET | 可用模型列表 |
 | `/api/v1/video/video` | POST | 视频检测（返回 job_id） |
 | `/api/v1/video/{job_id}/status` | GET | 查询视频检测进度 |
@@ -171,6 +172,10 @@ run_frontend.bat  # 仅启动前端
 | `/api/v1/cases` | GET | 病例库 |
 
 ## 模型
+
+### 图片诊断融合模型
+
+`app/models/` 中的 `yolov8n_cls_best.pt` 和 `yolo26n_cls_best.pt` 来自 `rice_cls_bundle_20251130.zip`。在 224 × 224 输入上对齐类别并等权平均两套分类概率，返回健康、稻瘟病、褐斑病和细菌性条斑病的概率。附件报告的 Top-1 为 97.5%（40 张测试图）。融合推理使用 Ultralytics / PyTorch。纹枯病样本可预览及提交离线解析，超出融合模型的四分类范围。
 
 ### 分类模型（YOLOv8n-cls）
 

@@ -5,14 +5,13 @@ import {
   ExperimentOutlined,
   ReloadOutlined,
   SunOutlined,
-  WarningOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Col, Progress, Row, Segmented, Skeleton, Space, Switch, Table, Tag, message } from 'antd';
+import { Button, Card, Col, Progress, Row, Segmented, Skeleton, Space, Switch, Table, Tag } from 'antd';
 import type { EnvSnapshot, TimeRange } from '@/types/domain';
-import { getEnvSeries, listPlots, setEnvAnomaly } from '@/api/services';
+import { getEnvSeries, listPlots, USE_MOCK } from '@/api/services';
 import { MetricStatistic, PageHeader } from '@/components/common';
 import { EnvTrendChart } from '@/components/charts';
-import { plotById } from '@/mock/farm';
+import { plotById, sensorPlots } from '@/mock/farm';
 
 /**
  * 环境监测页：温度 / 空气湿度 / 光照 / 土壤含水率。
@@ -33,7 +32,6 @@ export default function EnvMonitorPage() {
   const [activeMetric, setActiveMetric] = useState<(typeof METRIC_DEFS)[number]['key']>('humidity');
   const [autoRefresh, setAutoRefresh] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const [simAnomaly, setSimAnomaly] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadData = () => {
@@ -63,16 +61,6 @@ export default function EnvMonitorPage() {
     };
   }, [autoRefresh, range, plotId]);
 
-  const handleSetAnomaly = async (type: string | null) => {
-    const ok = await setEnvAnomaly(type);
-    if (ok) {
-      setSimAnomaly(type);
-      message.success(type ? `已注入异常：${type}` : '已恢复正常');
-    } else {
-      message.error('操作失败（请确认后端已启动）');
-    }
-  };
-
   const current = series.at(-1);
   const dayStats = useMemo(() => {
     if (!series.length) return null;
@@ -95,7 +83,7 @@ export default function EnvMonitorPage() {
   const plotRows = useMemo(() => {
     const c = series.at(-1);
     if (!c) return [];
-    return ['P01', 'P03', 'P05', 'P07'].map((pid) => {
+    return sensorPlots.map((pid) => {
       // 用种子偏移模拟地块差异
       const off = pid.charCodeAt(1) * 2 + pid.charCodeAt(2);
       return {
@@ -114,7 +102,7 @@ export default function EnvMonitorPage() {
       <div>
         <PageHeader
           title="环境监测"
-          subtitle="传感器网络：8 台气象站 + 4 台土壤墒情仪 · 5 分钟上报周期"
+          subtitle={USE_MOCK ? '地块环境样本' : '地块传感器数据'}
         />
         <Card size="small" style={{ marginTop: 12 }}>
           <Skeleton active paragraph={{ rows: 6 }} />
@@ -127,7 +115,7 @@ export default function EnvMonitorPage() {
     <div>
       <PageHeader
         title="环境监测"
-        subtitle="传感器网络：8 台气象站 + 4 台土壤墒情仪 · 5 分钟上报周期"
+        subtitle={USE_MOCK ? '地块环境样本' : '地块传感器数据'}
         extra={
           <Space>
             <Space size={6}>
@@ -140,7 +128,7 @@ export default function EnvMonitorPage() {
               onChange={(v) => setPlotId(v as string)}
               options={[
                 { value: 'all', label: '全基地' },
-                ...['P01', 'P03', 'P05', 'P07'].map((p) => ({ value: p, label: p })),
+                ...sensorPlots.map((p) => ({ value: p, label: p })),
               ]}
             />
           </Space>
@@ -304,66 +292,12 @@ export default function EnvMonitorPage() {
                 ? '长期淹水状态会加重纹枯病与稻飞虱发生，建议排水晾田。'
                 : '维持浅水勤灌即可。'}
               <br />
-              气温 <b className="num">{current.temperature}℃</b> 处于 8 月中旬常值区间，对稻飞虱繁殖与纹枯病扩展均较有利，需结合虫口密度关注。
+              气温 <b className="num">{current.temperature}℃</b>，请结合田间巡检记录评估病虫害风险。
             </div>
           </Card>
         </Col>
       </Row>
 
-      {/* 模拟器控制面板 */}
-      <Card
-        size="small"
-        title={
-          <Space>
-            <WarningOutlined style={{ color: '#C08A2E' }} />
-            <span>环境模拟器 · 异常注入（演示用）</span>
-            {simAnomaly && <Tag color="warning">当前异常：{simAnomaly}</Tag>}
-          </Space>
-        }
-        style={{ marginTop: 12 }}
-      >
-        <Space wrap>
-          <Button
-            size="small"
-            type={simAnomaly === 'high_temp' ? 'primary' : 'default'}
-            onClick={() => handleSetAnomaly(simAnomaly === 'high_temp' ? null : 'high_temp')}
-          >
-            🔥 高温异常
-          </Button>
-          <Button
-            size="small"
-            type={simAnomaly === 'high_humidity' ? 'primary' : 'default'}
-            onClick={() => handleSetAnomaly(simAnomaly === 'high_humidity' ? null : 'high_humidity')}
-          >
-            💧 高湿异常
-          </Button>
-          <Button
-            size="small"
-            type={simAnomaly === 'soil_wet' ? 'primary' : 'default'}
-            onClick={() => handleSetAnomaly(simAnomaly === 'soil_wet' ? null : 'soil_wet')}
-          >
-            🌊 土壤过湿
-          </Button>
-          <Button
-            size="small"
-            type={simAnomaly === 'low_light' ? 'primary' : 'default'}
-            onClick={() => handleSetAnomaly(simAnomaly === 'low_light' ? null : 'low_light')}
-          >
-            ☁️ 光照不足
-          </Button>
-          <Button
-            size="small"
-            danger
-            disabled={!simAnomaly}
-            onClick={() => handleSetAnomaly(null)}
-          >
-            恢复正常
-          </Button>
-          <span style={{ fontSize: 11, color: '#8B96A0', marginLeft: 8 }}>
-            开启自动刷新可实时观察数据变化
-          </span>
-        </Space>
-      </Card>
     </div>
   );
 }

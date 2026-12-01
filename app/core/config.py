@@ -49,6 +49,7 @@ def _first_nonempty_env(*names: str) -> str:
 def _resolve_multiagent_openai_base_url(default_openai_base: str) -> str:
     value = _first_nonempty_env(
         "MULTIAGENT_OPENAI_BASE_URL",
+        "DEEPSEEK_BASE_URL",
         "OPENAI_BASE_URL",
         "BASELINE_OPENAI_BASE_URL",
     )
@@ -58,6 +59,7 @@ def _resolve_multiagent_openai_base_url(default_openai_base: str) -> str:
 def _resolve_multiagent_openai_api_key() -> str:
     return _first_nonempty_env(
         "MULTIAGENT_OPENAI_API_KEY",
+        "DEEPSEEK_API_KEY",
         "OPENAI_API_KEY",
         "BASELINE_OPENAI_API_KEY",
     )
@@ -66,10 +68,11 @@ def _resolve_multiagent_openai_api_key() -> str:
 def _resolve_multiagent_openai_model() -> str:
     value = _first_nonempty_env(
         "MULTIAGENT_OPENAI_MODEL",
+        "DEEPSEEK_MODEL",
         "OPENAI_MODEL",
         "BASELINE_OPENAI_MODEL",
     )
-    return value or "gpt-4o-mini"
+    return value or "deepseek-chat"
 
 
 @dataclass(frozen=True)

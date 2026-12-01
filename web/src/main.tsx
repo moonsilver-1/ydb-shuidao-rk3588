@@ -7,7 +7,9 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import App from '@/App';
 import { themeConfig } from '@/theme';
+import { EngineModeProvider } from '@/context/EngineModeContext';
 import '@/styles/global.css';
+import '@/styles/workspace.css';
 
 dayjs.locale('zh-cn');
 
@@ -16,7 +18,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ConfigProvider locale={zhCN} theme={themeConfig}>
       <AntApp>
         <BrowserRouter>
-          <App />
+          <EngineModeProvider>
+            <App />
+          </EngineModeProvider>
         </BrowserRouter>
       </AntApp>
     </ConfigProvider>

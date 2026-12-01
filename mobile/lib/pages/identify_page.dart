@@ -221,15 +221,14 @@ class _IdentifyPageState extends State<IdentifyPage> {
     final picker = ImagePicker();
     try {
       final picked = await picker.pickImage(source: source, maxWidth: 1024);
-      if (picked == null) return;
+      if (picked == null || !mounted) return;
       setState(() { _analyzing = true; _hasResult = false; });
 
       final bytes = await picked.readAsBytes();
       final match = await _matchSample(bytes);
 
-      await Future.delayed(const Duration(milliseconds: 1500));
-
       if (match != null) {
+        if (!mounted) return;
         setState(() {
           _analyzing = false;
           _hasResult = true;
@@ -247,40 +246,30 @@ class _IdentifyPageState extends State<IdentifyPage> {
           };
         });
       } else {
-        try {
-          final result = await ApiService.classifyImage(picked);
-          setState(() {
-            _analyzing = false;
-            _hasResult = true;
-            _annotatedImage = null;
-            _result = result;
-          });
-        } catch (_) {
-          setState(() {
-            _analyzing = false;
-            _hasResult = true;
-            _annotatedImage = null;
-            _result = {
-              'predicted_class': '健康稻叶',
-              'predicted_class_en': 'Healthy Rice Leaf',
-              'confidence': 0.872,
-              'is_healthy': true,
-              'severity': '正常',
-              'symptom': '未检测到明显病害特征，叶片状态良好。建议定期巡田观察。',
-              'treatment': '继续保持良好的田间管理，注意水分和养分管理。',
-              'prevention': '1. 保持当前水肥管理\n2. 定期巡田观察\n3. 注意病虫害预防\n4. 适时晒田',
-              'keywords': ['未检测到病害', '叶片状态良好'],
-            };
-          });
-        }
+        final result = await ApiService.classifyImage(picked);
+        if (result == null) throw StateError('Image classification unavailable');
+        if (!mounted) return;
+        setState(() {
+          _analyzing = false;
+          _hasResult = true;
+          _annotatedImage = null;
+          _result = result;
+        });
       }
-    } catch (e) {
-      setState(() { _analyzing = false; });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('检测失败：$e'), backgroundColor: Colors.red),
-        );
-      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _analyzing = false;
+        _hasResult = false;
+        _annotatedImage = null;
+        _result = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('图片识别暂不可用，请稍后重试'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -430,7 +419,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('检测结果', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                        Text(_annotatedImage == null ? '检测结果' : '样本参考', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                         const SizedBox(height: 4),
                         Text('$className · 置信度 $confidence%', style: const TextStyle(fontSize: 14, color: Color(0xFF81C784))),
                         if (classEn.isNotEmpty)
