@@ -34,31 +34,54 @@ body,
   padding: 0;
   min-height: 100%;
   color: var(--rg-ink-900);
-  background:
-    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(16, 185, 129, 0.07), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 92% 8%, rgba(217, 148, 41, 0.06), transparent 55%),
-    #f3f6f4;
+  background: #f5f5ee;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .font-serif-sc {
-  font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  font-family: var(--field-type);
 }
 
 .font-mono-tech,
 .num {
-  font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
+  font-family: var(--field-type);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
 }
 
+/* Shared Chinese typography, including portaled dialogs and menus. */
+:root {
+  --tracking-body: .06em;
+  --tracking-control: .07em;
+  --tracking-heading: .085em;
+}
+body, .ant-app, .ant-drawer, .ant-modal, .ant-popover, .ant-dropdown, .ant-select-dropdown {
+  font-family: var(--field-type);
+  letter-spacing: var(--tracking-body);
+}
+button, input, textarea, select { font-family: var(--field-type); letter-spacing: inherit; }
+.ant-btn, .ant-tabs-tab, .ant-menu-item, .ant-segmented-item-label,
+.workspace-nav a, .mode-options button { letter-spacing: var(--tracking-control); }
+.ant-card-head-title, .ant-drawer-title, .ant-modal-title, .sample-panel-title h2 {
+  letter-spacing: var(--tracking-heading);
+}
+.ant-table-cell, .ant-descriptions-item-content, .ant-descriptions-item-label {
+  letter-spacing: .045em;
+}
+.num, time, code, pre, .ant-statistic-content { letter-spacing: .01em; }
+.field-main .ant-card-small > .ant-card-head { min-height: 50px; }
+.field-main .ant-card-small > .ant-card-head .ant-card-head-title { font-size: 16px; }
+.doc-body, .rg-editorial-prose { letter-spacing: .065em; }
+@media (max-width: 760px) {
+  :root { --tracking-body: .05em; --tracking-control: .055em; --tracking-heading: .07em; }
+}
 /* 精致玻璃态卡片 */
 .ant-card {
   background: var(--rg-surface);
   border: 1px solid var(--rg-border) !important;
   box-shadow: var(--rg-shadow-card);
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
   transition: box-shadow 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 0.25s ease;
 }
@@ -322,7 +345,7 @@ body,
   font-weight: 700;
   color: var(--rg-ink-900);
   margin: 0;
-  letter-spacing: -0.3px;
+  letter-spacing: .06em;
 }
 .page-subtitle {
   font-size: 12.5px;
@@ -383,18 +406,16 @@ body,
 
 /* 长文档编辑排版 */
 .rg-editorial-prose p {
-  font-size: 14px;
-  line-height: 1.95;
-  color: #21342b;
-  margin: 0 0 14px;
-  text-align: justify;
+  font-size: 16px;
+  line-height: 2.05;
+  margin: 0 0 1em;
 }
 
 .doc-body p {
-  margin: 0 0 10px;
-  color: #2c3e35;
-  line-height: 1.85;
-  font-size: 13.5px;
+  font-size: 16px;
+  line-height: 2.05;
+  color: #34433b;
+  margin: 0 0 1.2em;
 }
 
 /* 页面平滑入场 */
@@ -561,3 +582,16 @@ body,
 .bottom-nav-item .anticon {
   font-size: 19px;
 }
+
+.article-card p, .article-card .ant-descriptions-item-content,
+.article-card .ant-descriptions-item-label,
+.report-article :is(p, pre, .agent-field-item) {
+  font-family: var(--reading-type);
+  font-weight: 500;
+}
+.article-card .ant-descriptions-item-label { color: #304637; }
+.article-card .ant-card-head-title, .article-card .doc-body h5,
+.report-article :is(h1, h2, h3) { font-family: var(--field-type); font-weight: 900; }
+.case-observation { margin: 3px 0 0; line-height: 1.9; }
+
+.warning-records .ant-table-cell { white-space: nowrap; }

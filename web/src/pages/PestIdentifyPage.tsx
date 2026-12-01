@@ -161,7 +161,7 @@ function DualEngineImageStudio() {
           name: selectedSample?.title ?? result.filename,
           mode: 'YOLO' as const,
           time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
-          summary: `${name} · ${(result.top1Confidence * 100).toFixed(1)}%`,
+          summary: `${name} ${(result.top1Confidence * 100).toFixed(1)}%`,
           latency: `${result.inferenceMs}ms`,
         };
         setHistory((prev) => [entry, ...prev].slice(0, 6));
@@ -186,7 +186,7 @@ function DualEngineImageStudio() {
       boxes: inferredBoxes,
       complaint: complaint.trim() || selectedSample?.defaultComplaint || '田间水稻叶片疑似病害深度解析请求。',
       imageUrl: currentImageUrl,
-      title: `${plots.find((p) => p.id === plotId)?.name ?? plotId} · ${currentLabel}`,
+      title: `${plots.find((p) => p.id === plotId)?.name ?? plotId} ${currentLabel}`,
     });
     setHistory((prev) =>
       [
@@ -195,13 +195,13 @@ function DualEngineImageStudio() {
           name: currentLabel,
           mode: 'Agent' as const,
           time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
-          summary: '已进入后台多 Agent 队列 · 长文档编排中',
+          summary: '已进入后台多 Agent 队列 正在生成报告',
           latency: '后台异步',
         },
         ...prev,
       ].slice(0, 6),
     );
-    message.info('已提交至离线 Agent 后台解析队列！您可以继续操作其他样本或浏览页面，完成后自动通知。');
+    message.info('已提交会诊，报告生成后会通知你。');
   };
 
   const sampleMismatch = selectedSample && yoloResult && selectedSample.pest !== yoloResult.pest;
@@ -211,59 +211,13 @@ function DualEngineImageStudio() {
 
   return (
     <div>
-      {/* 顶部双引擎模式状态引导条 */}
-      <div
-        className={`rg-hero-banner ${isOnlineYolo ? '' : 'mode-agent'}`}
-        style={{ padding: '18px 22px', marginBottom: 14 }}
-      >
-        <div className="rg-hero-grid-overlay" />
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 14,
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-              {isOnlineYolo ? <Zap size={16} color="#34D399" /> : <Bot size={16} color="#FDE047" />}
-              <span style={{ fontSize: 15.5, fontWeight: 800, color: '#FFFFFF' }}>
-                {isOnlineYolo
-                  ? '在线融合分类 · YOLOv8n-cls + YOLO26n-cls'
-                  : '当前引擎：离线 Agent 后台解析模式（长文档深度输出）'}
-              </span>
-            </div>
-            <div style={{ fontSize: 12.5, color: 'rgba(220, 244, 232, 0.78)' }}>
-              {isOnlineYolo
-                ? '选择样本或上传照片，查看识别结果。'
-                : '提交影像和田间症状，后台生成诊断报告。'}
-            </div>
-          </div>
-
-          <div className="rg-engine-switcher">
-            <button
-              type="button"
-              onClick={() => setEngineMode('online_yolo')}
-              className={`rg-engine-pill ${isOnlineYolo ? 'active-yolo' : ''}`}
-            >
-              <Wifi size={13} />
-              <span>在线 · YOLO 融合分类</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setEngineMode('offline_agent')}
-              className={`rg-engine-pill ${!isOnlineYolo ? 'active-agent' : ''}`}
-            >
-              <WifiOff size={13} />
-              <span>离线 · Agent 后台长文</span>
-            </button>
-          </div>
+      <section className="capture-title">
+        <h1>影像识别</h1>
+        <div className="mode-options" role="group" aria-label="识别方式">
+          <button type="button" aria-pressed={isOnlineYolo} onClick={() => setEngineMode('online_yolo')}>影像分类</button>
+          <button type="button" aria-pressed={!isOnlineYolo} onClick={() => setEngineMode('offline_agent')}>会诊报告</button>
         </div>
-      </div>
+      </section>
 
       {/* 真实水稻高清病害样本选择带（一排视觉精美的实拍缩略图卡） */}
       <Card
@@ -277,64 +231,14 @@ function DualEngineImageStudio() {
         }
       >
         <div className="rg-sample-grid">
-          {DEMO_SAMPLES.map((s) => {
-            const active = selectedSample?.id === s.id && !customImageUrl;
-            const badgeColor = s.pest === 'healthy' ? '#10B981' : PEST_META[s.pest].color;
-            return (
-              <div
-                key={s.id}
-                onClick={() => handlePickSample(s)}
-                style={{
-                  cursor: 'pointer',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  border: `2px solid ${active ? (isOnlineYolo ? '#10B981' : '#D99429') : 'rgba(15, 45, 32, 0.09)'}`,
-                  background: active ? (isOnlineYolo ? '#F0FDF7' : '#FFFBEB') : '#FFFFFF',
-                  boxShadow: active
-                    ? isOnlineYolo
-                      ? '0 8px 20px -6px rgba(16, 185, 129, 0.32)'
-                      : '0 8px 20px -6px rgba(217, 148, 41, 0.32)'
-                    : 'none',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <div style={{ position: 'relative', height: 92, overflow: 'hidden' }}>
-                  <img
-                    src={s.imageUrl}
-                    alt={s.title}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: 6,
-                      left: 6,
-                      padding: '1px 7px',
-                      borderRadius: 999,
-                      background: 'rgba(8, 23, 17, 0.84)',
-                      color: '#FFFFFF',
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: badgeColor }} />
-                    {s.pest === 'healthy' ? '健康对照' : PEST_META[s.pest].name}
-                  </span>
-                </div>
-                <div style={{ padding: '8px 10px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#0F241B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {s.title}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#6E8278', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {s.subtitle}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {DEMO_SAMPLES.map(sample => (
+            <button type="button" className="specimen-tile" key={sample.id}
+              aria-pressed={selectedSample?.id === sample.id && !customImageUrl}
+              onClick={() => handlePickSample(sample)}>
+              <img src={sample.imageUrl} alt="" />
+              <span>{sample.title}</span>
+            </button>
+          ))}
         </div>
       </Card>
 
@@ -357,7 +261,7 @@ function DualEngineImageStudio() {
                   value={plotId}
                   onChange={setPlotId}
                   style={{ width: 156 }}
-                  options={plots.map((p) => ({ value: p.id, label: `${p.id} · ${p.name}` }))}
+                  options={plots.map((p) => ({ value: p.id, label: `${p.id} ${p.name}` }))}
                 />
                 {previewOnly ? null : isOnlineYolo ? (
                   <Button
@@ -393,13 +297,12 @@ function DualEngineImageStudio() {
             ) : (
               <FrameAnalysis
                 boxes={[]}
-                seed={1001}
                 imageUrl={currentImageUrl}
                 height={370}
                 scanning={isOnlineYolo && scanning}
                 showBoxes={false}
                 classification={isOnlineYolo}
-                modeTag={isOnlineYolo ? 'YOLO 融合分类' : 'OFFLINE · AGENT SPECIMEN'}
+                modeTag={isOnlineYolo ? 'YOLO 融合分类' : '会诊影像'}
                 inferenceMs={isOnlineYolo ? yoloResult?.inferenceMs : undefined}
                 label={currentLabel}
               />
@@ -416,21 +319,21 @@ function DualEngineImageStudio() {
                   style={{ padding: '6px 8px', background: '#FAFDFB', borderColor: '#CBE0D4' }}
                 >
                   <InboxOutlined style={{ color: '#0F7A52', fontSize: 26 }} />
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#13241C', marginTop: 4 }}>
-                    上传自定义田间照片
+                  <div style={{ fontSize: 14, fontWeight: 600, color: '#13241C', marginTop: 4 }}>
+                    上传田间照片
                   </div>
-                  <div style={{ fontSize: 11, color: '#7C9086' }}>支持 JPG / PNG · 即传即检</div>
+                  <div style={{ fontSize: 14, color: '#294335' }}>支持 JPG 和 PNG</div>
                 </Upload.Dragger>
               </Col>
               <Col xs={24} md={14}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#4C6157', marginBottom: 5 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>
                   田间症状与环境记录
                 </div>
                 <TextArea
                   rows={3}
                   value={complaint}
                   onChange={(e) => setComplaint(e.target.value)}
-                  placeholder="补充描述病斑扩散速度、近期降雨或施肥情况，离线 Agent 将在长报告中深度关联分析…"
+                  placeholder="记录病斑变化、近期降雨或施肥情况"
                   style={{ borderRadius: 10 }}
                 />
               </Col>
@@ -488,9 +391,9 @@ function DualEngineImageStudio() {
                                 ? '健康水稻'
                                 : PEST_META[yoloResult.pest].name}
                             </div>
-                            <div style={{ fontSize: 11.5, color: '#61766C', fontStyle: 'italic' }}>
+                            <div style={{ fontSize: 14, color: '#294335', fontStyle: 'italic' }}>
                               {yoloResult.pest === 'healthy'
-                                ? 'Oryza sativa · Healthy Baseline'
+                                ? 'Oryza sativa Healthy Baseline'
                                 : PEST_META[yoloResult.pest].latin}
                             </div>
                           </div>
@@ -499,6 +402,10 @@ function DualEngineImageStudio() {
                       </div>
                     </div>
 
+                    {sampleMismatch && selectedSample && <Alert type="warning" showIcon
+                      message="分类结果与样本标注不一致"
+                      description={'这张样本标注为' + (selectedSample.pest === 'healthy' ? '健康水稻' : PEST_META[selectedSample.pest].name) + '，请复核原图。'}
+                      style={{ marginBottom: 14 }} />}
                     {!sampleMismatch && (
                       <div
                         style={{
@@ -508,11 +415,11 @@ function DualEngineImageStudio() {
                           border: '1px solid #DCEBE2',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#0F7A52', marginBottom: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: '#0F7A52', marginBottom: 8 }}>
                           <FlaskConical size={15} />
-                          参考处置 · {quickAction.headline}
+                          参考处置 {quickAction.headline}
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.5, color: '#24382F' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#24382F' }}>
                           <div>
                             <b style={{ color: '#0F241B' }}>首选药剂：</b>
                             {quickAction.drug}
@@ -525,7 +432,7 @@ function DualEngineImageStudio() {
                             <b style={{ color: '#0F241B' }}>施药窗口：</b>
                             <span style={{ color: '#C67C16', fontWeight: 600 }}>{quickAction.window}</span>
                           </div>
-                          <div style={{ fontSize: 12, color: '#52665C', paddingTop: 4, borderTop: '1px dashed #D8E7DE' }}>
+                          <div style={{ fontSize: 14, color: '#294335', paddingTop: 4, borderTop: '1px dashed #D8E7DE' }}>
                             农艺提示：{quickAction.tip}
                           </div>
                         </div>
@@ -558,49 +465,15 @@ function DualEngineImageStudio() {
                 title={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#B47612' }}>
                     <Bot size={16} />
-                    离线 Agent 后台深度解析控制台
+                    会诊报告
                   </span>
                 }
-                extra={<Tag color="gold" style={{ margin: 0 }}>长文档模式</Tag>}
               >
-                <div
-                  style={{
-                    padding: 15,
-                    borderRadius: 12,
-                    background: 'linear-gradient(135deg, #FFFDF5 0%, #FAF7EC 100%)',
-                    border: '1px solid #F3E2B3',
-                    marginBottom: 14,
-                  }}
-                >
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#6B4409', marginBottom: 6 }}>
-                    异步非阻塞长文档编排流水线（5 阶段 · 4 专家协作）
-                  </div>
-                  <div style={{ fontSize: 12, color: '#785A23', lineHeight: 1.7, marginBottom: 12 }}>
-                    当前处于离线模式，系统将绕过在线实时推理链路，把影像与田间主诉投递至本地多 Agent 后台工作队列：
-                    依次完成<b>视觉拓扑解构 → 证据官编码 → 鉴别官排他 → 植保与农艺处方 → 6 章节长文档排版</b>。
-                  </div>
-                  <Button
-                    block
-                    size="large"
-                    type="primary"
-                    icon={<Sparkles size={16} />}
-                    onClick={triggerAgentBackground}
-                    style={{
-                      background: 'linear-gradient(135deg, #C67C16 0%, #EAB308 100%)',
-                      color: '#1C1304',
-                      border: 'none',
-                      fontWeight: 800,
-                      height: 44,
-                      boxShadow: '0 8px 20px rgba(217, 148, 41, 0.32)',
-                    }}
-                  >
-                    提交当前样本至 Agent 后台解析（输出长文档）
-                  </Button>
-                </div>
+                <Button type="primary" onClick={triggerAgentBackground} style={{ marginBottom: 16 }}>提交样本会诊</Button>
 
                 {/* 实时后台队列列表 */}
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0F241B', marginBottom: 10 }}>
-                  后台解析任务与已生成长文档（{tasks.length}）
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0F241B', marginBottom: 10 }}>
+                  会诊记录（{tasks.length}）
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto' }}>
                   {tasks.map((task) => {
@@ -617,25 +490,25 @@ function DualEngineImageStudio() {
                         }}
                       >
                         <div style={{ display: 'flex', gap: 11, alignItems: 'flex-start' }}>
-                          <img
+                          {task.imageUrl && <img
                             src={task.imageUrl}
                             alt={task.title}
                             style={{ width: 52, height: 52, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }}
-                          />
+                          />}
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                              <span style={{ fontSize: 13, fontWeight: 700, color: '#0F241B' }}>{task.title}</span>
-                              <span className="num" style={{ fontSize: 11, color: '#7C9086' }}>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: '#0F241B' }}>{task.title}</span>
+                              <span className="num" style={{ fontSize: 14, color: '#294335' }}>
                                 {task.createdAt}
                               </span>
                             </div>
 
                             {!isDone ? (
                               <div style={{ marginTop: 6 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11.5, color: '#B47612', fontWeight: 600 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: '#B47612', fontWeight: 600 }}>
                                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                                     <Loader2 size={13} className="rg-spin" />
-                                    {stage.agent} · {stage.label}
+                                    {stage.agent} {stage.label}
                                   </span>
                                   <span className="num">{task.progress}%</span>
                                 </div>
@@ -646,11 +519,11 @@ function DualEngineImageStudio() {
                                   strokeColor={{ from: '#D99429', to: '#10B981' }}
                                   style={{ margin: '4px 0 3px' }}
                                 />
-                                <div style={{ fontSize: 11.5, color: '#6E8278' }}>{task.stageText}</div>
+                                <div style={{ fontSize: 14, color: '#294335' }}>{task.stageText}</div>
                               </div>
                             ) : (
                               <div style={{ marginTop: 6 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#0F7A52', fontWeight: 600 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, color: '#0F7A52', fontWeight: 600 }}>
                                   <CheckCircle2 size={13} />
                                   {task.stageText}
                                 </div>
@@ -662,7 +535,7 @@ function DualEngineImageStudio() {
                                     onClick={() => openReportByTaskId(task.id)}
                                     style={{ background: '#0F7A52', border: 'none' }}
                                   >
-                                    阅读完整长文档
+                                    查看报告
                                   </Button>
                                   {task.report && (
                                     <Button
@@ -692,7 +565,7 @@ function DualEngineImageStudio() {
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Clock size={14} color="#0F7A52" />
-                本次会话双引擎调度记录
+                本次识别记录
               </span>
             }
             style={{ marginTop: 14 }}
@@ -719,7 +592,7 @@ function DualEngineImageStudio() {
                   title: '耗时',
                   dataIndex: 'latency',
                   width: 76,
-                  render: (v: string) => <span className="num" style={{ fontSize: 11.5, color: '#0F7A52' }}>{v}</span>,
+                  render: (v: string) => <span className="num" style={{ fontSize: 14, color: '#0F7A52' }}>{v}</span>,
                 },
               ]}
             />
@@ -730,7 +603,7 @@ function DualEngineImageStudio() {
   );
 }
 
-/** ===== 文字症状快速诊断标签页 ===== */
+/** ===== 症状诊断标签页 ===== */
 function TextDiagnosisTab() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -777,7 +650,7 @@ function TextDiagnosisTab() {
             </Button>
           </Space>
           <Divider style={{ margin: '14px 0 10px' }} />
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#6E8278', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 8 }}>
             一键填入典型症状描述
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -791,7 +664,7 @@ function TextDiagnosisTab() {
                   borderRadius: 9,
                   border: '1px solid #DFEAE4',
                   background: '#FAFDFB',
-                  fontSize: 12.5,
+                  fontSize: 14,
                   color: '#2B3D34',
                 }}
               >
@@ -815,14 +688,14 @@ function TextDiagnosisTab() {
               <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#0F241B', marginBottom: 6 }}>
                   {result.topMatch.diseaseName}{' '}
-                  <span style={{ fontSize: 12, color: '#7C9086', fontWeight: 400 }}>{result.topMatch.diseaseNameEn}</span>
+                  <span style={{ fontSize: 14, color: '#294335', fontWeight: 400 }}>{result.topMatch.diseaseNameEn}</span>
                 </div>
                 <div style={{ marginBottom: 10 }}>
                   {result.topMatch.matchedKeywords.map((kw) => (
                     <Tag key={kw} color="green">{kw}</Tag>
                   ))}
                 </div>
-                <div style={{ fontSize: 12.5, lineHeight: 1.8, color: '#2B3D34' }}>
+                <div style={{ fontSize: 14, lineHeight: 1.8, color: '#2B3D34' }}>
                   <div><b>推荐防治：</b>{result.topMatch.treatment.join('；')}</div>
                   <div><b>预防要点：</b>{result.topMatch.prevention.join('；')}</div>
                   <div><b>适发条件：</b>{result.topMatch.favorable}</div>
@@ -941,16 +814,16 @@ function VideoDetectTab() {
         }}
       >
         <VideoCameraOutlined style={{ color: '#0F7A52', fontSize: 34 }} />
-        <p style={{ fontSize: 13.5, fontWeight: 600, color: '#13241C', marginTop: 8 }}>
+        <p style={{ fontSize: 14, fontWeight: 600, color: '#13241C', marginTop: 8 }}>
           点击或拖拽田间巡航视频到此处
         </p>
-        <p style={{ fontSize: 12, color: '#7C9086' }}>支持 MP4、AVI、MOV</p>
+        <p style={{ fontSize: 14, color: '#294335' }}>支持 MP4、AVI、MOV</p>
       </Upload.Dragger>
 
       {(uploading || status) && (
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: 12.5, color: '#4C6157', marginBottom: 6 }}>
-            {jobId && <><b className="num">{jobId}</b> · </>}{status}
+          <div style={{ fontSize: 14, color: '#294335', marginBottom: 6 }}>
+            {jobId && <><b className="num">{jobId}</b> </>}{status}
           </div>
           {(uploading || result) && <Progress percent={Math.round(progress)} strokeColor="#0F7A52" />}
         </div>
@@ -966,7 +839,7 @@ function VideoDetectTab() {
             ].map((item) => (
               <Col span={6} key={item.label}>
                 <div style={{ padding: 12, borderRadius: 10, background: '#F6FAF7', border: '1px solid #DFECE4' }}>
-                  <div style={{ fontSize: 11.5, color: '#7C9086' }}>{item.label}</div>
+                  <div style={{ fontSize: 14, color: '#294335' }}>{item.label}</div>
                   <div className="num" style={{ fontSize: 20, fontWeight: 800, color: '#0F241B', marginTop: 2 }}>
                     {item.val}
                   </div>
@@ -1017,7 +890,7 @@ export default function PestIdentifyPage() {
             label: (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
                 <PictureOutlined />
-                图片诊断（YOLO 融合分类 / Agent 离线解析）
+                图片识别
               </span>
             ),
             children: <DualEngineImageStudio />,
@@ -1027,7 +900,7 @@ export default function PestIdentifyPage() {
             label: (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
                 <FileTextOutlined />
-                文字症状快速诊断
+                症状诊断
               </span>
             ),
             children: <TextDiagnosisTab />,
@@ -1037,7 +910,7 @@ export default function PestIdentifyPage() {
             label: (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
                 <VideoCameraOutlined />
-                巡检视频逐帧检测
+                视频识别
               </span>
             ),
             children: <VideoDetectTab />,

@@ -1,3 +1,4 @@
+import { patrolPhoto } from '@/data/patrolPhotos';
 import dayjs from 'dayjs';
 import type { DetectionBox, DetectionRecord, PestKey, Severity } from '@/types/domain';
 import { makeRng } from '@/mock/random';
@@ -20,28 +21,6 @@ const PLOT_PESTS: Record<string, PestKey[]> = {
   P08: ['brown_spot'],
 };
 
-/** 各病虫害 bbox 典型宽高（比例），病害类偏方形斑块，虫害类偏细长 */
-function bboxShapeOf(pest: PestKey): { w: number; h: number } {
-  switch (pest) {
-    case 'rice_blast':
-      return { w: 0.16, h: 0.22 };
-    case 'sheath_blight':
-      return { w: 0.34, h: 0.14 };
-    case 'bacterial_blight':
-      return { w: 0.3, h: 0.1 };
-    case 'brown_spot':
-      return { w: 0.09, h: 0.11 };
-    case 'bacterial_streak':
-      return { w: 0.08, h: 0.26 };
-    case 'rice_planthopper':
-      return { w: 0.05, h: 0.05 };
-    case 'rice_leaf_roller':
-      return { w: 0.18, h: 0.06 };
-    case 'striped_stem_borer':
-      return { w: 0.06, h: 0.2 };
-  }
-}
-
 function severityOf(r: ReturnType<typeof makeRng>, risk: number): Severity {
   const roll = r.next() * 100;
   if (risk >= 75) return roll < 45 ? '严重' : '偏重';
@@ -50,38 +29,26 @@ function severityOf(r: ReturnType<typeof makeRng>, risk: number): Severity {
   return roll < 70 ? '轻微' : '中等';
 }
 
-function makeBoxes(seed: number, pestPool: PestKey[], intensity: number): DetectionBox[] {
+function sampleFrame(seed: number, pestPool: PestKey[], intensity: number) {
   const r = makeRng(seed);
-  const n = Math.max(0, Math.round(r.float(0.5, 1.4) * intensity));
+  const count = Math.round(r.float(0.5, 1.4) * intensity);
+  const pest = count ? r.pick(pestPool) : 'healthy';
+  const photo = patrolPhoto(pest, seed);
   const boxes: DetectionBox[] = [];
-  for (let i = 0; i < n; i++) {
-    const pest = r.pick(pestPool);
-    const shape = bboxShapeOf(pest);
-    const w = shape.w * r.float(0.7, 1.35);
-    const h = shape.h * r.float(0.7, 1.35);
-    const x = r.float(0.04, Math.max(0.05, 0.96 - w));
-    const y = r.float(0.08, Math.max(0.09, 0.92 - h));
-    const sev = severityOf(r, intensity * 55);
-    boxes.push({
-      id: `B${seed}${i}`,
-      pest,
-      confidence: r.float(0.62, 0.97, 3),
-      lesionAreaPct: Math.min(
-        38,
-        (sev === '严重' ? 9 : sev === '偏重' ? 5.5 : sev === '中等' ? 3 : 1.2) *
-          r.float(0.6, 1.5, 2) *
-          (w * h * 60),
-      ),
-      severity: sev,
-      bbox: [
-        Math.round(x * 1000) / 1000,
-        Math.round(y * 1000) / 1000,
-        Math.round(w * 1000) / 1000,
-        Math.round(h * 1000) / 1000,
-      ],
-    });
+  if (pest !== 'healthy') {
+    // Historical insect observations have no source photo or localized coordinates.
+    const regions = photo?.regions ?? Array.from({ length: count }, () => undefined);
+    for (const bbox of regions) {
+      const severity = severityOf(r, intensity * 55);
+      boxes.push({
+        id: 'B' + seed + '-' + (boxes.length + 1),
+        pest, severity, bbox,
+        confidence: r.float(0.62, 0.97, 3),
+        lesionAreaPct: r.float(0.5, severity === '严重' ? 9 : severity === '偏重' ? 5.5 : 3, 2),
+      });
+    }
   }
-  return boxes;
+  return { imageUrl: photo?.imageUrl, boxes };
 }
 
 /** 以当前时间为基准，保证检测记录始终包含"最新"数据 */
@@ -103,7 +70,7 @@ export const detectionRecords: DetectionRecord[] = (() => {
         if (ts.isAfter(NOW)) continue;
         seq += 1;
         const seed = 50000 + seq * 13;
-        const boxes = makeBoxes(seed, pool, intensity);
+        const { imageUrl, boxes } = sampleFrame(seed, pool, intensity);
         out.push({
           id: `D${String(seq).padStart(4, '0')}`,
           time: ts.toISOString(),
@@ -114,6 +81,7 @@ export const detectionRecords: DetectionRecord[] = (() => {
           visualRisk: computeVisualRisk(boxes),
           inferenceMs: makeRng(seed + 3).int(31, 46),
           imageSeed: seed,
+          imageUrl,
           handled: d >= 2 ? true : p.compositeRisk < 55,
         });
       }

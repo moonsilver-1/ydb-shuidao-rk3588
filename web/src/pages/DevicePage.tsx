@@ -13,7 +13,7 @@ export default function DevicePage() {
   const filtered = devices.filter(d => (kind === 'all' || d.kind === kind) &&
     (d.name + d.id).toLowerCase().includes(search.trim().toLowerCase()));
   return <div>
-    <PageHeader title="设备管理" subtitle="杭州基地设备台账" extra={<Link to="/rk3588">查看当前节点监测</Link>} />
+    <PageHeader title="设备管理" extra={<Link to="/rk3588">查看当前节点监测</Link>} />
     <Row gutter={[12, 12]}>
       {Object.entries(labels).map(([key, label]) => <Col key={key} xs={24} sm={8}>
         <Card size="small"><Statistic title={label} value={devices.filter(d => d.kind === key).length}

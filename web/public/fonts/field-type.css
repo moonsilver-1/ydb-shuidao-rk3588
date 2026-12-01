@@ -1,0 +1,31 @@
+/* Static Heavy outlines serve every Chinese weight. Latin uses the device's Times New Roman. */
+@font-face {
+  font-family: "Field Song UI";
+  src: url("./rice-field-heavy-ui.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Field Song Full";
+  src: local("Source Han Serif SC Heavy"), local("SourceHanSerifSC-Heavy"),
+       url("./source-han-serif-sc-heavy.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Field Song Reading";
+  src: url("./rice-field-medium-ui.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Field Song Reading Full";
+  src: local("Source Han Serif SC Medium"), local("SourceHanSerifSC-Medium"),
+       url("./source-han-serif-sc-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+:root {
+  --reading-type: "Times New Roman", "Field Song Reading", "Field Song Reading Full", serif;
+  --field-type: "Times New Roman", "Field Song UI", "Field Song Full", serif;
+}

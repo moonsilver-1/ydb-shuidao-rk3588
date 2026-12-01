@@ -44,7 +44,7 @@ import {
   downloadReportMarkdown,
   printReportAsPdf,
 } from '@/services/longReportGenerator';
-import { DEMO_SAMPLES, getDemoImageForPest } from '@/data/demoSamples';
+import { DEMO_SAMPLES } from '@/data/demoSamples';
 
 const AGENT_COLORS: Record<AgentKey, string> = {
   pest_evidence_officer: '#0F7A52',
@@ -60,7 +60,7 @@ const AGENT_AVATAR_BG: Record<AgentKey, string> = {
   field_management_officer: '#F3EEFF',
 };
 
-/** 多 Agent 长文档报告中心 & 四专家交互会诊室 */
+/** 多 会诊报告报告中心 & 四专家交互会诊室 */
 export default function ConsultPage() {
   const [searchParams] = useSearchParams();
   const draft = useLocation().state;
@@ -97,7 +97,7 @@ export default function ConsultPage() {
   useEffect(() => {
     listDetections(plotId, 3).then((d) => {
       setDetections(d);
-      setDetectionId(d.find((x) => x.boxes.length > 0)?.id ?? d[0]?.id);
+      setDetectionId(d.find(x => x.imageUrl && x.boxes.length)?.id ?? d.find(x => x.imageUrl)?.id ?? d[0]?.id);
     });
   }, [plotId]);
 
@@ -119,7 +119,7 @@ export default function ConsultPage() {
     [detections, detectionId],
   );
 
-  const sampleUrl = sourceSample?.imageUrl ?? getDemoImageForPest(selectedDet?.boxes[0]?.pest ?? 'rice_blast', selectedDet?.imageSeed ?? 0);
+  const sampleUrl = sourceSample?.imageUrl ?? selectedDet?.imageUrl;
   const startLiveConsult = async () => {
     if (requestRef.current) return;
     const controller = new AbortController();
@@ -134,6 +134,7 @@ export default function ConsultPage() {
     try {
       let image = imageFile;
       if (!image) {
+        if (!sampleUrl) throw new Error('这条记录没有原图，请上传会诊照片');
         const photo = await fetch(sampleUrl, { signal: controller.signal });
         if (!photo.ok) throw new Error('无法获取会诊样本，请上传照片后重试');
         const blob = await photo.blob();
@@ -189,16 +190,21 @@ export default function ConsultPage() {
     preview.document.title = '水稻病虫害会诊报告';
     const body = preview.document.createElement('pre');
     body.textContent = reportMarkdown;
-    body.style.cssText = 'white-space:pre-wrap;word-break:break-word;font:14px/1.65 system-ui;padding:24px';
+    const typography = preview.document.createElement('link');
+    typography.rel = 'stylesheet';
+    typography.href = '/fonts/field-type.css';
+    body.style.cssText = 'white-space:pre-wrap;word-break:break-word;font:500 16px/1.95 var(--reading-type);padding:24px';
+    typography.onload = () => { void preview.document.fonts.ready.then(() => preview.print()); };
+    typography.onerror = () => preview.print();
+    preview.document.head.append(typography);
     preview.document.body.append(body);
     preview.focus();
-    preview.print();
   };
 
   return (
     <div>
       <section className="capture-title">
-        <div><h1>专家会诊</h1><p>田间影像、专家意见与诊断报告</p></div>
+        <h1>专家会诊</h1>
       </section>
       {/* 交互式四专家多轮会诊台 */}
       <Row gutter={[14, 14]}>
@@ -224,13 +230,13 @@ export default function ConsultPage() {
                   onChange={setDetectionId}
                   options={detections.slice(0, 8).map((d) => ({
                     value: d.id,
-                    label: `${d.id} · ${d.boxes.length} 目标 · 风险${d.visualRisk}`,
+                    label: `${d.id} ${d.boxes.length} 目标 风险${d.visualRisk}`,
                   }))}
                 />
               </Descriptions.Item>}
             </Descriptions>
             <Divider style={{ margin: '10px 0' }} />
-            <div style={{ fontSize: 12, color: '#52665C', marginBottom: 6 }}>
+            <div style={{ fontSize: 14, color: '#294335', marginBottom: 6 }}>
               田间照片（未上传时使用关联样本）
             </div>
             <Upload accept="image/*" showUploadList={false} beforeUpload={onPickImage} disabled={phase === 'running'}>
@@ -247,8 +253,8 @@ export default function ConsultPage() {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#6E8278',
-                    fontSize: 11.5,
+                    color: '#294335',
+                    fontSize: 14,
                     background: '#FAFDFB',
                     cursor: 'pointer',
                   }}
@@ -258,7 +264,7 @@ export default function ConsultPage() {
                 </div>
               )}
             </Upload>
-            <div style={{ fontSize: 12, color: '#52665C', margin: '12px 0 6px' }}>田间主诉与观察描述</div>
+            <div style={{ fontSize: 14, color: '#294335', margin: '12px 0 6px' }}>田间主诉与观察描述</div>
             <Input.TextArea
               rows={4}
               value={complaint}
@@ -296,7 +302,6 @@ export default function ConsultPage() {
             <Card size="small" title={`关联影像 ${selectedDet.id}`} style={{ marginTop: 14 }}>
               <FrameAnalysis
                 boxes={[]}
-                seed={selectedDet.imageSeed}
                 imageUrl={imageUrl ?? sampleUrl}
                 showBoxes={false}
                 modeTag={imageUrl ? '上传影像' : '关联样本'}
@@ -323,7 +328,7 @@ export default function ConsultPage() {
             )}
             {phase === 'running' && (
               <>
-                <Space role="status" style={{ marginBottom: 14, color: '#52665C' }}>
+                <Space role="status" style={{ marginBottom: 14, color: '#294335' }}>
                   <Spin size="small" />
                   {statusText}
                 </Space>
@@ -350,7 +355,7 @@ export default function ConsultPage() {
                         style={{
                           background: AGENT_AVATAR_BG[t.agent],
                           color: AGENT_COLORS[t.agent],
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: 700,
                         }}
                       >
@@ -368,21 +373,21 @@ export default function ConsultPage() {
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-                          <span style={{ fontWeight: 700, fontSize: 13, color: AGENT_COLORS[t.agent] }}>
+                          <span style={{ fontWeight: 700, fontSize: 14, color: AGENT_COLORS[t.agent] }}>
                             {AGENT_NAMES[t.agent]}
                           </span>
-                          <Tag style={{ fontSize: 10 }}>第 {t.round} 轮</Tag>
+                          <Tag style={{ fontSize: 14 }}>第 {t.round} 轮</Tag>
                           {t.usedFallback && <Tag>规则辅助</Tag>}
                           {t.latencyMs !== null && !t.usedFallback && (
-                            <span className="num" style={{ fontSize: 11, color: '#8CA096', marginLeft: 'auto' }}>
+                            <span className="num" style={{ fontSize: 14, color: '#294335', marginLeft: 'auto' }}>
                               {t.latencyMs} ms
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 11.5, color: '#7C9086', marginBottom: 6 }}>{AGENT_ROLES[t.agent]}</div>
+                        <div style={{ fontSize: 14, color: '#294335', marginBottom: 6 }}>{AGENT_ROLES[t.agent]}</div>
                         {t.fields.map((f) => (
                           <div key={f.label} style={{ marginBottom: 6 }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: '#384C42', marginBottom: 3 }}>
+                            <div style={{ fontSize: 14, fontWeight: 700, color: '#384C42', marginBottom: 3 }}>
                               {f.label}
                             </div>
                             {f.items.map((item, i) => (
@@ -414,7 +419,7 @@ export default function ConsultPage() {
                     : session.conclusion.confidenceLabel && <span>置信度 {session.conclusion.confidenceLabel}</span>}
                   {session.usedFallback && <Tag>包含规则辅助环节</Tag>}
                 </div>
-                <Typography.Paragraph style={{ fontSize: 12.5, color: '#24382F', lineHeight: 1.75 }}>
+                <Typography.Paragraph style={{ fontSize: 15, color: '#24382F', lineHeight: 1.9 }}>
                   {session.conclusion.judgment}
                 </Typography.Paragraph>
                 <Divider style={{ margin: '10px 0' }} />
@@ -424,7 +429,7 @@ export default function ConsultPage() {
                   { title: '水肥与田管建议', items: session.conclusion.fieldAdvice },
                 ].map((blk) => (
                   <div key={blk.title} style={{ marginBottom: 10 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0F7A52', marginBottom: 4 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#0F7A52', marginBottom: 4 }}>
                       {blk.title}
                     </div>
                     {blk.items.map((it, i) => (
@@ -437,14 +442,14 @@ export default function ConsultPage() {
                 {session.similarCases.length > 0 && (
                   <>
                     <Divider style={{ margin: '10px 0' }} />
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#52665C', marginBottom: 5 }}>相似历史病例</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>相似历史病例</div>
                     {session.similarCases.map((c) => {
                       const rec = caseById(c.caseId);
                       return (
-                        <div key={c.caseId} style={{ fontSize: 12, display: 'flex', gap: 6, marginBottom: 4 }}>
+                        <div key={c.caseId} style={{ fontSize: 14, display: 'flex', gap: 6, marginBottom: 4 }}>
                           <span className="num" style={{ color: '#0F7A52', fontWeight: 700 }}>{c.caseId}</span>
-                          <span style={{ color: '#7C9086' }}>
-                            相似度 {(c.similarity * 100).toFixed(0)}% · {rec?.diagnosis ? PEST_META[rec.diagnosis].name : ''}
+                          <span style={{ color: '#294335' }}>
+                            相似度 {(c.similarity * 100).toFixed(0)}% {rec?.diagnosis ? PEST_META[rec.diagnosis].name : ''}
                           </span>
                         </div>
                       );
@@ -500,19 +505,19 @@ export default function ConsultPage() {
                   }}
                 >
                   <div style={{ display: 'flex', gap: 11, alignItems: 'center' }}>
-                    <img
+                    {task.imageUrl && <img
                       src={task.imageUrl}
                       alt={task.title}
                       style={{ width: 56, height: 56, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
-                    />
+                    />}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F241B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0F241B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {task.title}
                       </div>
-                      <div style={{ fontSize: 11.5, color: '#6E8278', marginTop: 2 }}>
+                      <div style={{ fontSize: 14, color: '#294335', marginTop: 2 }}>
                         {isDone
-                          ? `${task.report!.reportNo} · 约 ${task.report!.wordCount} 字`
-                          : `${stage.agent} · ${stage.label}`}
+                          ? `${task.report!.reportNo} 约 ${task.report!.wordCount} 字`
+                          : `${stage.agent} ${stage.label}`}
                       </div>
                       <div style={{ marginTop: 5 }}>
                         {isDone ? (

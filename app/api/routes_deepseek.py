@@ -166,24 +166,21 @@ async def generate_deepseek_long_report(req: DeepSeekLongReportRequest) -> dict[
         raise HTTPException(status_code=400, detail="未配置 DeepSeek API Key，请先在系统设置页填写或配置 .env")
 
     system_prompt = (
-        "你是「稻影知微 RiceGuard」智慧水稻植保系统的首席多 Agent 农业病理专家（整合病虫害证据官、鉴别诊断官、植保专家与田间管理官四重角色）。"
-        "请基于传入的 RK3588 YOLO 视觉检测结果与田间微气候数据，输出一份严谨、专业、可直接指导大田生产的中文 Markdown 长文档诊断报告。"
-        "报告必须结构清晰，依次包含以下 6 个二级标题（##）：\n"
-        "## 1. 执行摘要与核心确诊结论\n"
-        "## 2. 病理形态学解析与易混病害排他鉴别（含对比要点）\n"
-        "## 3. 田间微气候耦合与流行蔓延风险推演\n"
-        "## 4. 分阶段精准植保处方与抗药性轮换方案（写清有效成分、亩用量、兑水量、施药时间窗与安全间隔期 PHI）\n"
-        "## 5. 水肥调控与 14 天闭环复查计划（D+0、D+1、D+3、D+7、D+14）\n"
-        "## 6. 减损保产经济效益测算与风险红线提示\n"
-        "要求内容详实专业（约 1800~2800 字），药剂符合中国水稻绿色防控规范，严禁编造不存在的农药名称。"
+        "请根据 RK3588 YOLO 检测和田间观察，为种植者撰写中文 Markdown 诊断报告。"
+        "正文用自然的短句。把解释写进句子，少用括号、分号和装饰性分隔符。保留药剂名称和计量单位的规范写法。"
+        "按顺序使用以下六个二级标题：\n"
+        "## 1. 诊断结论\n## 2. 症状与鉴别\n## 3. 田间环境与风险\n"
+        "## 4. 分期防治与轮换用药\n## 5. 水肥管理与复查\n## 6. 保产效益与注意事项\n"
+        "指出易混病害的区别。用药说明应包括有效成分、亩用量、兑水量、施药时机和安全间隔期。"
+        "复查计划覆盖当天及第 1、3、7、14 天。全文约 1800 至 2800 字。"
+        "药剂应符合中国水稻绿色防控规范，严禁编造农药名称。"
     )
 
     user_prompt = (
-        f"【地块档案】{req.plot_name}｜品种：{req.variety}｜生育期：{req.stage}｜面积：{req.area_mu} 亩\n"
-        f"【RK3588 YOLO 视觉初筛】首要检出：{req.pest_name}（{req.pest_latin}）｜置信度：{req.confidence * 100:.1f}%\n"
-        f"【实时田间微气候】气温：{req.temperature:.1f}℃｜相对湿度：{req.humidity:.1f}%RH｜土壤含水率：{req.soil_moisture:.1f}%VWC\n"
-        f"【田间主诉与补充观察】{req.complaint}\n\n"
-        "请立即生成完整 6 章节深度农艺诊断长文档。"
+        f"{req.plot_name}种植{req.variety}，处于{req.stage}，面积 {req.area_mu} 亩。\n"
+        f"视觉初筛检出{req.pest_name}，学名 {req.pest_latin}，置信度 {req.confidence * 100:.1f}%。\n"
+        f"气温 {req.temperature:.1f}℃，相对湿度 {req.humidity:.1f}%RH，土壤含水率 {req.soil_moisture:.1f}%VWC。\n"
+        f"田间观察：{req.complaint}\n"
     )
 
     url = f"{base_url}/chat/completions"

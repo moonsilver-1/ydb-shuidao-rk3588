@@ -1,30 +1,11 @@
-import { useState } from 'react';
-import { Eye, EyeOff, ScanLine, ShieldCheck, Sparkles } from 'lucide-react';
-import type { DetectionBox } from '@/types/domain';
+import { useEffect, useState } from 'react';
+import { Eye, EyeOff, ImageOff, RotateCcw } from 'lucide-react';
 import { PEST_META } from '@/utils/constants';
-import { getDemoImageForPest } from '@/data/demoSamples';
+import type { DetectionBox } from '@/types/domain';
 
-/**
- * 专业级视觉推理画布（Vision HUD）：
- * - 优先渲染真实水稻病害高清实拍图或用户上传影像
- * - 叠加发光高精度 YOLO 检测框（四角瞄准括弧 + 磨砂置信度标签）
- * - 支持激光扫描动画（scanning）、检测框开关与推理遥测顶栏
- */
-export function FrameAnalysis({
-  boxes,
-  seed,
-  imageUrl,
-  height = 340,
-  showBoxes = true,
-  scanning = false,
-  classification = false,
-  modeTag,
-  inferenceMs,
-  label,
-  timeText,
-}: {
+interface FrameProps {
   boxes: DetectionBox[];
-  seed: number;
+  compare?: boolean;
   imageUrl?: string;
   height?: number;
   showBoxes?: boolean;
@@ -34,360 +15,85 @@ export function FrameAnalysis({
   inferenceMs?: number;
   label?: string;
   timeText?: string;
-}) {
-  const [boxesVisible, setBoxesVisible] = useState(showBoxes);
-  const [hoveredBox, setHoveredBox] = useState<string | null>(null);
-  const isOnline = showBoxes || classification;
+}
 
-  const primaryPest = boxes[0]?.pest;
-  const resolvedSrc = imageUrl || getDemoImageForPest(primaryPest ?? 'healthy', seed);
+export function FrameAnalysis(props: FrameProps) {
+  return <PhotoFrame key={props.imageUrl} {...props} />;
+}
 
+function PhotoFrame({ imageUrl, boxes, compare = false, height = 340, showBoxes = true, scanning, classification,
+  modeTag, inferenceMs, label, timeText }: FrameProps) {
+  const [size, setSize] = useState<[number, number]>();
+  const [failed, setFailed] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [focusId, setFocusId] = useState<string>();
+  useEffect(() => {
+    if (!imageUrl) return;
+    const photo = new Image();
+    photo.onload = () => setSize([photo.naturalWidth, photo.naturalHeight]);
+    photo.onerror = () => setFailed(true);
+    photo.src = imageUrl;
+    return () => { photo.onload = photo.onerror = null; };
+  }, [imageUrl]);
+
+  const marks = showBoxes && !classification && !scanning ? boxes.flatMap(b => {
+    if (!b.bbox || !size) return [];
+    const [x, y, w, h] = b.bbox;
+    if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 1.00001 || y + h > 1.00001) return [];
+    return [{ id: b.id, name: PEST_META[b.pest].name, x: x * size[0], y: y * size[1], w: w * size[0], h: h * size[1] }];
+  }) : [];
+  const selected = visible ? marks.find(mark => mark.id === focusId) : undefined;
+  const [wholeOnly, setWholeOnly] = useState(false);
+  const detail = selected ?? (compare && visible && !wholeOnly ? marks[0] : undefined);
+  const full = size ? [0, 0, ...size] : undefined;
+  let view = full;
+  if (size && detail) {
+    const w = Math.min(size[0], Math.max(size[0] * 0.23, detail.w * 3.4));
+    const h = Math.min(size[1], Math.max(size[1] * 0.20, detail.h * 2.4));
+    view = [Math.max(0, Math.min(size[0] - w, detail.x + detail.w / 2 - w / 2)),
+      Math.max(0, Math.min(size[1] - h, detail.y + detail.h / 2 - h / 2)), w, h];
+  }
+  function draw(viewBox: number[], caption: string, kind: string) {
+    if (!imageUrl || !size) return null;
+    const bounds = viewBox.join(' ');
+    return <figure className={'photo-pane ' + kind}>
+      <svg className="photo-view" viewBox={bounds} role="img" aria-label={(label ?? '水稻样本') + caption}>
+        <svg x={viewBox[0]} y={viewBox[1]} width={viewBox[2]} height={viewBox[3]} viewBox={bounds} overflow="hidden">
+          <image href={imageUrl} width={size[0]} height={size[1]} />
+          {visible && marks.map((mark, i) => (kind !== 'photo-detail' || mark.id === detail?.id) && <rect key={mark.id} className="photo-mark" x={mark.x} y={mark.y}
+            width={mark.w} height={mark.h} vectorEffect="non-scaling-stroke" onClick={() => setFocusId(mark.id)}>
+            <title>{mark.name}，标注 {i + 1}</title>
+          </rect>)}
+        </svg>
+      </svg>
+      {compare && detail && <figcaption>{caption}</figcaption>}
+    </figure>;
+  }
   return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height,
-        borderRadius: 14,
-        overflow: 'hidden',
-        background: '#091712',
-        border: '1px solid rgba(52, 211, 153, 0.22)',
-        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04), 0 12px 28px -10px rgba(8, 23, 17, 0.35)',
-      }}
-    >
-      {/* 真实水稻影像底层 */}
-      <img
-        src={resolvedSrc}
-        alt={label ?? '水稻检测帧'}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: 'block',
-          filter: scanning ? 'brightness(0.84) contrast(1.08) saturate(1.06)' : 'brightness(0.92) contrast(1.04)',
-          transition: 'filter 0.35s ease',
-        }}
-      />
-
-      {/* 微弱 HUD 校准暗角与精密网格 */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          background:
-            'radial-gradient(circle at 50% 50%, transparent 52%, rgba(6, 18, 13, 0.56) 100%)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          opacity: scanning ? 0.22 : 0.08,
-          backgroundImage:
-            'linear-gradient(rgba(52,211,153,0.45) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.45) 1px, transparent 1px)',
-          backgroundSize: '36px 36px',
-          transition: 'opacity 0.3s ease',
-        }}
-      />
-
-      {/* 激光扫描动画 */}
-      {scanning && <div className="rg-scan-beam" />}
-
-      {/* 激光扫描 HUD 提示 */}
-      {scanning && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 14,
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '10px 18px',
-              borderRadius: 999,
-              background: 'rgba(8, 23, 17, 0.86)',
-              border: '1px solid rgba(52, 211, 153, 0.45)',
-              color: '#ECFDF5',
-              fontSize: 12.5,
-              fontWeight: 600,
-              backdropFilter: 'blur(12px)',
-              boxShadow: '0 0 28px rgba(16, 185, 129, 0.35)',
-            }}
-          >
-            <ScanLine size={16} color="#34D399" />
-            <span>正在识别图像…</span>
-          </div>
-        </div>
-      )}
-
-      {/* YOLO 高精度检测框 */}
-      {showBoxes &&
-        boxesVisible &&
-        !scanning &&
-        boxes.map((b, idx) => {
-          const meta = PEST_META[b.pest];
-          const isHot = hoveredBox === b.id;
-          const accent = b.severity === '严重' ? '#FB7185' : b.severity === '偏重' ? '#F59E0B' : '#34D399';
-          return (
-            <div
-              key={b.id}
-              className="rg-det-box"
-              onMouseEnter={() => setHoveredBox(b.id)}
-              onMouseLeave={() => setHoveredBox(null)}
-              style={{
-                position: 'absolute',
-                left: `${b.bbox[0] * 100}%`,
-                top: `${b.bbox[1] * 100}%`,
-                width: `${b.bbox[2] * 100}%`,
-                height: `${b.bbox[3] * 100}%`,
-                border: `1.5px solid ${accent}`,
-                background: isHot ? `${accent}28` : `${accent}14`,
-                borderRadius: 5,
-                boxShadow: isHot
-                  ? `0 0 0 1px ${accent}, 0 0 24px ${accent}66`
-                  : `0 0 14px ${accent}33`,
-                animationDelay: `${idx * 75}ms`,
-                transition: 'background 0.2s, box-shadow 0.2s',
-                cursor: 'crosshair',
-                zIndex: isHot ? 10 : 6,
-              }}
-            >
-              {/* 顶部磨砂标签 */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: -24,
-                  left: -1,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '2px 8px',
-                  borderRadius: 6,
-                  background: 'rgba(8, 22, 16, 0.92)',
-                  border: `1px solid ${accent}`,
-                  color: '#FFFFFF',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  backdropFilter: 'blur(8px)',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: accent,
-                    boxShadow: `0 0 8px ${accent}`,
-                  }}
-                />
-                <span>{meta.name}</span>
-                <span className="num" style={{ color: accent }}>
-                  {(b.confidence * 100).toFixed(1)}%
-                </span>
-                <span style={{ opacity: 0.72, fontSize: 10 }}>· {b.severity}</span>
-              </div>
-
-              {/* 四角高光瞄准括弧 */}
-              {[
-                { left: -2, top: -2, borderLeft: `3px solid ${accent}`, borderTop: `3px solid ${accent}`, borderTopLeftRadius: 4 },
-                { right: -2, top: -2, borderRight: `3px solid ${accent}`, borderTop: `3px solid ${accent}`, borderTopRightRadius: 4 },
-                { left: -2, bottom: -2, borderLeft: `3px solid ${accent}`, borderBottom: `3px solid ${accent}`, borderBottomLeftRadius: 4 },
-                { right: -2, bottom: -2, borderRight: `3px solid ${accent}`, borderBottom: `3px solid ${accent}`, borderBottomRightRadius: 4 },
-              ].map((corner, ci) => (
-                <span
-                  key={ci}
-                  style={{
-                    position: 'absolute',
-                    width: 11,
-                    height: 11,
-                    ...corner,
-                  }}
-                />
-              ))}
-            </div>
-          );
-        })}
-
-      {/* 顶部 HUD 遥测条 */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 10,
-          left: 10,
-          right: 10,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 8,
-          zIndex: 15,
-          pointerEvents: 'none',
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 7,
-            padding: '5px 11px',
-            borderRadius: 999,
-            background: 'rgba(8, 23, 17, 0.80)',
-            border: `1px solid ${isOnline ? 'rgba(52, 211, 153, 0.30)' : 'rgba(250, 204, 21, 0.38)'}`,
-            backdropFilter: 'blur(10px)',
-            color: '#ECFDF5',
-            fontSize: 11,
-            fontWeight: 600,
-            minWidth: 0,
-            maxWidth: '58%',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          <span
-            className="rg-pulse-dot"
-            style={{ background: isOnline ? '#34D399' : '#FACC15', flexShrink: 0 }}
-          />
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {modeTag ?? '巡检画面'}
-            {label ? ` · ${label}` : ''}
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, pointerEvents: 'auto', flexShrink: 0 }}>
-          {inferenceMs !== undefined && (
-            <span
-              className="num"
-              style={{
-                padding: '4px 9px',
-                borderRadius: 999,
-                background: 'rgba(16, 185, 129, 0.2)',
-                border: '1px solid rgba(52, 211, 153, 0.45)',
-                color: '#6EE7B7',
-                fontSize: 11,
-                fontWeight: 700,
-                backdropFilter: 'blur(10px)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {inferenceMs} ms
-            </span>
-          )}
-          {timeText && (
-            <span
-              className="num"
-              style={{
-                padding: '4px 9px',
-                borderRadius: 999,
-                background: 'rgba(8, 23, 17, 0.74)',
-                color: 'rgba(226, 240, 233, 0.85)',
-                fontSize: 11,
-                backdropFilter: 'blur(10px)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {timeText}
-            </span>
-          )}
-          {showBoxes && boxes.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setBoxesVisible((v) => !v)}
-              title={boxesVisible ? '隐藏检测框' : '显示检测框'}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 9px',
-                borderRadius: 999,
-                border: '1px solid rgba(255,255,255,0.18)',
-                background: 'rgba(8, 23, 17, 0.76)',
-                color: '#E6F4EC',
-                fontSize: 11,
-                cursor: 'pointer',
-                backdropFilter: 'blur(10px)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {boxesVisible ? <Eye size={12} /> : <EyeOff size={12} />}
-              <span>{boxesVisible ? '标注开' : '原图'}</span>
-            </button>
-          )}
-        </div>
+    <div className="photo-analysis">
+      <div className={'photo-stage' + (compare && detail ? ' photo-comparison' : '') + (selected ? ' has-focus' : '')} style={{ height }}>
+        {imageUrl && size && full && view ? (
+          <>
+            {draw(!compare && selected ? view : full, '原图', 'photo-original')}
+            {compare && detail && draw(view, '病斑 ' + (marks.indexOf(detail) + 1), 'photo-detail')}
+          </>
+        ) : <div className="photo-status" role="status"><ImageOff size={22} />{!imageUrl ? '这条记录没有原图' : failed ? '原图加载失败' : '正在加载原图'}</div>}
+        {scanning && <span className="photo-scanning" role="status">正在识别图像</span>}
       </div>
-
-      {/* 底部目标统计 HUD */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 10,
-          left: 10,
-          right: 10,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          padding: '7px 12px',
-          borderRadius: 10,
-          background: 'rgba(8, 23, 17, 0.80)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          backdropFilter: 'blur(12px)',
-          color: '#D5E7DE',
-          fontSize: 11.5,
-          zIndex: 15,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          {classification ? (
-            <span>整图分类</span>
-          ) : !showBoxes ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#FDE047', fontWeight: 600 }}>
-              <Sparkles size={13} />
-              离线样本已装载 · 等待提交多 Agent 后台深度解析长文档
-            </span>
-          ) : boxes.length > 0 ? (
-            <>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#6EE7B7', fontWeight: 600 }}>
-                <Sparkles size={13} />
-                检出 {boxes.length} 处病斑目标
-              </span>
-              {Array.from(new Set(boxes.map((b) => b.pest))).map((p) => (
-                <span
-                  key={p}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '1px 8px',
-                    borderRadius: 999,
-                    background: 'rgba(255,255,255,0.08)',
-                    fontSize: 11,
-                  }}
-                >
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: PEST_META[p].color }} />
-                  {PEST_META[p].name}
-                </span>
-              ))}
-            </>
-          ) : (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#6EE7B7', fontWeight: 500 }}>
-              <ShieldCheck size={14} />
-              未检出显著病害目标 · 叶片健康状态良好
-            </span>
-          )}
+      <div className="photo-toolbar">
+        <div className="photo-info"><strong>{modeTag ?? '巡检样本'}</strong>
+          {classification && <span>整图分类</span>}
+          {inferenceMs !== undefined && <span>{inferenceMs} ms</span>}{timeText && <time>{timeText}</time>}
         </div>
+        {marks.length > 0 && <button type="button" aria-pressed={visible} onClick={() => { setVisible(!visible); setFocusId(undefined); }}>
+          {visible ? <EyeOff size={15} /> : <Eye size={15} />}{visible ? '隐藏标注' : '显示标注'}
+        </button>}
       </div>
+      {marks.length > 0 && visible && <div className="photo-picks" role="group" aria-label="放大病斑">
+        {marks.map((mark, i) => <button key={mark.id} type="button" aria-pressed={selected?.id === mark.id}
+          onClick={() => setFocusId(mark.id)}>{mark.name} {i + 1}</button>)}
+        {selected && <button type="button" onClick={() => { setFocusId(undefined); setWholeOnly(true); }}><RotateCcw size={14} />查看全图</button>}
+      </div>}
     </div>
   );
 }

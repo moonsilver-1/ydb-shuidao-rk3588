@@ -62,10 +62,10 @@ export function FieldMap({
     >
       {/* 顶部图例栏 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#4C6157' }}>
-          N ↑ · 金穗一号基地 · 1,860 亩数字稻田沙盘
+        <span style={{ fontSize: 14, fontWeight: 600, color: '#294335' }}>
+          金穗一号基地
         </span>
-        <span style={{ display: 'flex', gap: 10, fontSize: 11, color: '#52665C' }}>
+        <span style={{ display: 'flex', gap: 10, fontSize: 14, color: '#294335' }}>
           {(Object.keys(RISK_LEVEL_META) as (keyof typeof RISK_LEVEL_META)[]).map((k) => (
             <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <span
@@ -138,10 +138,10 @@ export function FieldMap({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#0F241B' }}>{p.name}</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: '#0F241B' }}>{p.name}</span>
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 14,
                     fontWeight: 700,
                     color: RISK_LEVEL_META[p.riskLevel].color,
                     background: RISK_LEVEL_META[p.riskLevel].bg,
@@ -154,8 +154,8 @@ export function FieldMap({
                   {RISK_LEVEL_META[p.riskLevel].label}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: '#6E8278', marginTop: 4 }}>
-                {p.id} · {p.variety} · {p.stage}
+              <div style={{ fontSize: 14, color: '#294335', marginTop: 4 }}>
+                {p.id} {p.variety} {p.stage}
               </div>
 
               {/* 稻垄肌理 + 综合风险大数 */}
@@ -191,7 +191,7 @@ export function FieldMap({
                   >
                     {p.compositeRisk}
                   </div>
-                  <div style={{ fontSize: 9.5, color: '#8CA096', marginTop: 2 }}>综合风险</div>
+                  <div style={{ fontSize: 14, color: '#294335', marginTop: 2 }}>综合风险</div>
                 </div>
               </div>
 
@@ -203,7 +203,7 @@ export function FieldMap({
                       title={d.name}
                       className="num"
                       style={{
-                        fontSize: 9.5,
+                        fontSize: 14,
                         fontWeight: 600,
                         lineHeight: '16px',
                         padding: '0 6px',
@@ -216,7 +216,7 @@ export function FieldMap({
                       {KIND_BADGE[d.kind]}
                     </span>
                   ))}
-                  <span style={{ marginLeft: 'auto', fontSize: 10.5, color: '#7C9086' }}>
+                  <span style={{ marginLeft: 'auto', fontSize: 14, color: '#294335' }}>
                     {p.areaMu} 亩
                   </span>
                 </div>

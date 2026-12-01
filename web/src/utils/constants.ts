@@ -185,7 +185,7 @@ export const VISION_MODEL = {
 };
 
 export const FARM_INFO = {
-  name: '金穗智慧农场 · 一号基地',
+  name: '金穗智慧农场 一号基地',
   region: site.region,
   season: '2026 年中稻季',
   totalAreaMu: 1860,

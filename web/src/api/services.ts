@@ -436,10 +436,18 @@ export async function classifyImage(file: File, modelId?: string, signal?: Abort
   const form = new FormData();
   form.append('file', file);
   const query = modelId ? `?${new URLSearchParams({ model_id: modelId })}` : '';
-  const res = await fetch(`/api/v1/vision/image${query}`, { method: 'POST', body: form, signal });
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/vision/image${query}`, { method: 'POST', body: form, signal });
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new Error('无法连接影像分类服务，请检查服务连接后重新分类。');
+  }
   if (!res.ok) {
-    const error = await res.json().catch(() => null);
-    throw new Error(typeof error?.detail === 'string' ? error.detail : `分类请求失败（HTTP ${res.status}）`);
+    const detail = (await res.json().catch(() => null))?.detail;
+    if (typeof detail === 'string' && detail) throw new Error(detail);
+    if (res.status >= 500) throw new Error('影像分类服务暂时不可用，请检查后端运行状态后重试。');
+    throw new Error(`分类请求失败，HTTP ${res.status}`);
   }
   const data = await res.json();
   return {

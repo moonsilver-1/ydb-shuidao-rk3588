@@ -78,13 +78,13 @@ export function AgentBackgroundDock() {
                 {runningCount > 0 ? <Loader2 size={15} className="rg-spin" /> : <Bot size={15} />}
               </div>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>
-                  Agent 后台解析队列
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>
+                  会诊进度
                 </div>
-                <div style={{ fontSize: 11, color: 'rgba(209, 250, 229, 0.68)' }}>
+                <div style={{ fontSize: 14, color: '#effbe9' }}>
                   {runningCount > 0
-                    ? `${runningCount} 项正在后台深度解析 · ${completedCount} 份长文档就绪`
-                    : `${completedCount} 份长文档报告已生成 · 随时阅读导出`}
+                    ? `${runningCount} 项会诊进行中，${completedCount} 份报告已完成`
+                    : `${completedCount} 份报告可查看`}
                 </div>
               </div>
             </div>
@@ -107,7 +107,7 @@ export function AgentBackgroundDock() {
                   }}
                 >
                   <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                    <img
+                    {task.imageUrl && <img
                       src={task.imageUrl}
                       alt={task.title}
                       style={{
@@ -118,12 +118,12 @@ export function AgentBackgroundDock() {
                         flexShrink: 0,
                         border: '1px solid rgba(255,255,255,0.14)',
                       }}
-                    />
+                    />}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                         <span
                           style={{
-                            fontSize: 12.5,
+                            fontSize: 14,
                             fontWeight: 600,
                             color: '#FFFFFF',
                             overflow: 'hidden',
@@ -133,17 +133,17 @@ export function AgentBackgroundDock() {
                         >
                           {task.title}
                         </span>
-                        <span className="num" style={{ fontSize: 10.5, color: 'rgba(209,250,229,0.55)', flexShrink: 0 }}>
+                        <span className="num" style={{ fontSize: 14, color: '#effbe9', flexShrink: 0 }}>
                           {task.createdAt}
                         </span>
                       </div>
 
                       {!isDone ? (
                         <div style={{ marginTop: 6 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#FDE047' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: '#FDE047' }}>
                             <span>
                               <Sparkles size={11} style={{ marginRight: 4, verticalAlign: -1 }} />
-                              {stage.agent} · {stage.label}
+                              {stage.agent} {stage.label}
                             </span>
                             <span className="num">{task.progress}%</span>
                           </div>
@@ -155,13 +155,13 @@ export function AgentBackgroundDock() {
                             trailColor="rgba(255,255,255,0.12)"
                             style={{ margin: '4px 0 2px' }}
                           />
-                          <div style={{ fontSize: 11, color: 'rgba(209, 250, 229, 0.65)', lineHeight: 1.45 }}>
+                          <div style={{ fontSize: 14, color: '#effbe9', lineHeight: 1.45 }}>
                             {task.stageText}
                           </div>
                         </div>
                       ) : (
                         <div style={{ marginTop: 6 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#6EE7B7' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, color: '#6EE7B7' }}>
                             <CheckCircle2 size={12} />
                             <span>{task.stageText}</span>
                           </div>
@@ -174,11 +174,11 @@ export function AgentBackgroundDock() {
                               style={{
                                 background: 'linear-gradient(135deg, #0F7A52 0%, #10B981 100%)',
                                 border: 'none',
-                                fontSize: 11.5,
+                                fontSize: 14,
                                 height: 27,
                               }}
                             >
-                              阅读完整长文档
+                              查看报告
                             </Button>
                             {task.report && (
                               <Button
@@ -189,7 +189,7 @@ export function AgentBackgroundDock() {
                                   background: 'rgba(255,255,255,0.08)',
                                   borderColor: 'rgba(255,255,255,0.16)',
                                   color: '#E6F4EC',
-                                  fontSize: 11.5,
+                                  fontSize: 14,
                                   height: 27,
                                 }}
                               >
@@ -231,12 +231,12 @@ export function AgentBackgroundDock() {
             style={{ background: runningCount > 0 ? '#FACC15' : '#34D399' }}
           />
           <Bot size={16} color={runningCount > 0 ? '#FDE047' : '#34D399'} />
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-            {runningCount > 0 ? `Agent 后台解析中 (${runningCount})` : 'Agent 长文档报告库'}
+          <span style={{ fontSize: 14, fontWeight: 600 }}>
+            {runningCount > 0 ? `会诊中 (${runningCount})` : '会诊报告'}
           </span>
           <Tag
             color={runningCount > 0 ? 'gold' : 'green'}
-            style={{ margin: 0, borderRadius: 999, fontSize: 11 }}
+            style={{ margin: 0, borderRadius: 999, fontSize: 14 }}
           >
             {completedCount} 份就绪
           </Tag>

@@ -37,11 +37,11 @@ export default function FarmWeather() {
   </span>;
   const { weather, briefing } = result;
   return <details className="farm-weather">
-    <summary><CloudSun size={16} />杭州 · {weather.condition}　{weather.temperature}℃</summary>
+    <summary><CloudSun size={16} />杭州 {weather.condition}　{weather.temperature}℃</summary>
     <section>
-      <strong>{weather.region} · {weather.condition}</strong>
+      <strong>{weather.region} {weather.condition}</strong>
       <p>{weather.temperature}℃　相对湿度 {weather.humidity}%　降水 {weather.precipitation} mm</p>
-      <small>{weather.time.replace('T', ' ')} 北京时间 · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>
+      <small>{weather.time.replace('T', ' ')} 北京时间 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>
       <p className="farm-weather-advice">{briefing ? <><b>DeepSeek 巡田建议</b>{briefing}</> : <>DeepSeek 天气解读暂不可用　<button onClick={retry}>重试</button></>}</p>
     </section>
   </details>;

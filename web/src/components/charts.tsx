@@ -6,7 +6,7 @@ import { fmtTime } from '@/utils/format';
 const AXIS = {
   axisLine: { lineStyle: { color: '#E4E9E6' } },
   axisTick: { show: false },
-  axisLabel: { color: '#8B96A0', fontSize: 11 },
+  axisLabel: { color: '#294335', fontSize: 14, margin: 10, hideOverlap: true },
   splitLine: { lineStyle: { color: '#F0F2F1', type: 'dashed' as const } },
 };
 
@@ -33,6 +33,7 @@ export function RiskTrendChart({
     ],
   ];
   const option = {
+    textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
     grid: { top: compact ? 28 : 34, left: 44, right: 16, bottom: compact ? 22 : 28 },
     tooltip: {
       trigger: 'axis',
@@ -45,7 +46,8 @@ export function RiskTrendChart({
       itemWidth: 14,
       itemHeight: 8,
       icon: 'roundRect',
-      textStyle: { color: '#64707C', fontSize: 11 },
+      itemGap: 16,
+      textStyle: { color: '#58645c', fontSize: 14 },
     },
     xAxis: {
       type: 'category',
@@ -124,11 +126,13 @@ export function EnvTrendChart({
 }) {
   const hasRight = metrics.some((m) => m.key === 'light');
   const option = {
+    textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
     grid: { top: 34, left: 44, right: hasRight ? 44 : 16, bottom: 28 },
     tooltip: { trigger: 'axis' },
     legend: {
       top: 0, right: 0, itemWidth: 14, itemHeight: 8, icon: 'roundRect',
-      textStyle: { color: '#64707C', fontSize: 11 },
+      itemGap: 16,
+      textStyle: { color: '#58645c', fontSize: 14 },
     },
     xAxis: {
       type: 'category',
@@ -176,6 +180,7 @@ export function PestBarChart({
   height?: number;
 }) {
   const option = {
+    textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
     grid: { top: 8, left: 64, right: 30, bottom: 24 },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: { type: 'value', ...AXIS },
@@ -184,14 +189,14 @@ export function PestBarChart({
       data: data.map((d) => d.name),
       ...AXIS,
       splitLine: { show: false },
-      axisLabel: { color: '#4A5560', fontSize: 11 },
+      axisLabel: { color: '#4A5560', fontSize: 14 },
     },
     series: [
       {
         type: 'bar',
         barWidth: 12,
         data: data.map((d) => ({ value: d.value, itemStyle: { color: d.color, borderRadius: [0, 3, 3, 0] } })),
-        label: { show: true, position: 'right', color: '#64707C', fontSize: 11 },
+        label: { show: true, position: 'right', color: '#294335', fontSize: 14 },
       },
     ],
   };
@@ -209,16 +214,18 @@ export function LesionAreaChart({
   height?: number;
 }) {
   const option = {
+    textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
     grid: { top: 30, left: 44, right: 16, bottom: 28 },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${v} 亩` },
-    legend: { top: 0, right: 0, itemWidth: 14, itemHeight: 8, icon: 'roundRect', textStyle: { color: '#64707C', fontSize: 11 } },
+    legend: { top: 0, right: 0, itemWidth: 14, itemHeight: 8, icon: 'roundRect', itemGap: 16,
+      textStyle: { color: '#58645c', fontSize: 14 } },
     xAxis: {
       type: 'category',
       data: data.map((d) => fmtTime(d.time, range === '24h' ? 'DD日HH时' : 'MM-DD')),
       ...AXIS,
       splitLine: { show: false },
     },
-    yAxis: { type: 'value', name: '亩', nameTextStyle: { color: '#8B96A0', fontSize: 11 }, ...AXIS },
+    yAxis: { type: 'value', name: '亩', nameTextStyle: { color: '#294335', fontSize: 14 }, ...AXIS },
     series: [
       {
         name: '病害面积',
@@ -241,8 +248,10 @@ export function SeverityPieChart({
   height?: number;
 }) {
   const option = {
+    textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
     tooltip: { trigger: 'item', formatter: '{b}: {c} 处 ({d}%)' },
-    legend: { bottom: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: '#64707C', fontSize: 11 } },
+    legend: { bottom: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 16,
+      textStyle: { color: '#58645c', fontSize: 14 } },
     series: [
       {
         type: 'pie',
@@ -260,7 +269,7 @@ export function SeverityPieChart({
 
 export function riskLegendNote() {
   return (
-    <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#8B96A0' }}>
+    <div style={{ display: 'flex', gap: 12, fontSize: 14, color: '#294335' }}>
       {(Object.keys(RISK_LEVEL_META) as (keyof typeof RISK_LEVEL_META)[]).map((k) => (
         <span key={k}>
           <span

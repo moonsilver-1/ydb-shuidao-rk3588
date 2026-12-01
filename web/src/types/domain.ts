@@ -51,7 +51,7 @@ export interface DetectionBox {
   lesionAreaPct: number;
   severity: Severity;
   /** 归一化边界框 [x, y, w, h]，取值 0-1 */
-  bbox: [number, number, number, number];
+  bbox?: [number, number, number, number];
 }
 
 /** 一次视觉检测记录 */
@@ -68,6 +68,7 @@ export interface DetectionRecord {
   inferenceMs: number;
   /** 用于复现画面的种子 */
   imageSeed: number;
+  imageUrl?: string;
   handled: boolean;
 }
 

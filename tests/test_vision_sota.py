@@ -1,15 +1,15 @@
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api import routes_vision
+from app.api import main, routes_vision
 from app.core.vision.rice_cls_ensemble import RiceClassifierEnsemble
 
 
-def test_sota_averages_probabilities_by_checkpoint_label(monkeypatch):
+def test_sota_averages_probabilities_without_consult_credentials(monkeypatch, tmp_path):
     labels = [
         "健康（healthy）",
         "叶斑病（leaf blast）",
@@ -35,10 +35,13 @@ def test_sota_averages_probabilities_by_checkpoint_label(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=Checkpoint))
     monkeypatch.setattr(routes_vision, "_sota_engine", RiceClassifierEnsemble(routes_vision._MODELS_DIR))
-    app = FastAPI()
-    app.include_router(routes_vision.router)
+    settings = replace(
+        main.get_settings(), multiagent_llm="openai", multiagent_openai_api_key="",
+        run_dir=str(tmp_path / "runs"), cases_dir=str(tmp_path / "cases"), kb_dir=str(tmp_path / "kb"),
+    )
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
     sample = Path(__file__).resolve().parents[1] / "稻病检测演示图片集" / "bacterial_streak_1.jpg"
-    with TestClient(app) as client:
+    with TestClient(main.app) as client:
         with sample.open("rb") as image:
             response = client.post(
                 "/api/v1/vision/image",

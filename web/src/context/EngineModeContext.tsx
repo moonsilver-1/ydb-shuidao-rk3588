@@ -82,36 +82,11 @@ export interface AgentTaskStage {
 }
 
 export const AGENT_PIPELINE_STAGES: AgentTaskStage[] = [
-  {
-    key: 'ingest',
-    agent: '离线视觉解构器',
-    label: '多尺度影像特征与病斑拓扑提取',
-    detail: '正在本地解析叶片病斑边缘纹理、HSV 色度偏移与病斑覆盖率…',
-  },
-  {
-    key: 'evidence',
-    agent: '病虫害证据官',
-    label: '病理征象编码与田间微气候耦合',
-    detail: '正在对齐地块气象站温湿度序列、土壤墒情与 7 日风险趋势…',
-  },
-  {
-    key: 'differential',
-    agent: '鉴别诊断官',
-    label: '多病害对抗证伪与必要条件校验',
-    detail: '正在交叉比对褐斑病、纹枯病、细菌性条斑病形态排除条件…',
-  },
-  {
-    key: 'protection',
-    agent: '植保专家 & 田间管理官',
-    label: '抗药性轮换处方与 14 天农艺排程',
-    detail: '正在检索水稻植保知识库（RAG）并生成亩用量、稀释比与复拍计划…',
-  },
-  {
-    key: 'compose',
-    agent: 'DeepSeek / 长文档编排引擎',
-    label: '6 章节完整诊断长文档排版合成',
-    detail: '正在合成鉴别矩阵、处方表、ROI 减损测算与 Markdown/PDF 导出包…',
-  },
+  { key: 'ingest', agent: '影像识别', label: '检查叶片', detail: '查看病斑边缘、颜色和范围。' },
+  { key: 'evidence', agent: '田间记录', label: '核对环境', detail: '查看近期温湿度、土壤墒情和风险变化。' },
+  { key: 'differential', agent: '病害鉴别', label: '比对症状', detail: '比对褐斑病、纹枯病和细菌性条斑病的症状。' },
+  { key: 'protection', agent: '植保建议', label: '安排防治', detail: '整理用量、施用时间和复查计划。' },
+  { key: 'compose', agent: '会诊报告', label: '整理结论', detail: '汇总诊断依据和防治建议。' },
 ];
 
 export interface AgentBackgroundTask {
@@ -119,7 +94,7 @@ export interface AgentBackgroundTask {
   title: string;
   plotId: string;
   pest: PestKey | 'healthy';
-  imageUrl: string;
+  imageUrl?: string;
   createdAt: string;
   status: AgentTaskStatus;
   progress: number;
@@ -171,7 +146,7 @@ function createInitialShowcaseTask(): AgentBackgroundTask {
   });
   return {
     id: 'AGT-DEMO-01',
-    title: `${report.plot.name} · ${report.primaryName}深度长文档`,
+    title: `${report.plot.name} ${report.primaryName}会诊报告`,
     plotId: sample.plotId,
     pest: sample.pest,
     imageUrl: sample.imageUrl,
@@ -179,7 +154,7 @@ function createInitialShowcaseTask(): AgentBackgroundTask {
     status: 'completed',
     progress: 100,
     stageIndex: AGENT_PIPELINE_STAGES.length - 1,
-    stageText: `长文档已就绪（约 ${report.wordCount} 字 · 6 章节）`,
+    stageText: `报告已完成（约 ${report.wordCount} 字 6 章节）`,
     report,
   };
 }
@@ -250,10 +225,10 @@ export function EngineModeProvider({ children }: { children: React.ReactNode }) 
       });
       const draftTask: AgentBackgroundTask = {
         id,
-        title: input.title ?? `${input.plotId} 水稻深度病理长文档任务`,
+        title: input.title ?? `${input.plotId} 水稻病害会诊`,
         plotId: input.plotId,
         pest: input.pest,
-        imageUrl: input.imageUrl ?? DEMO_SAMPLES[0].imageUrl,
+        imageUrl: input.imageUrl,
         createdAt: `今日 ${nowTime}`,
         status: 'running',
         progress: 8,
@@ -326,7 +301,7 @@ export function EngineModeProvider({ children }: { children: React.ReactNode }) 
                     progress: Math.min(88, (nextStage + 1) * 18),
                     stageText:
                       nextStage === 4 && deepseekConfig.enabled
-                        ? `正在等待 DeepSeek (${deepseekConfig.model}) 输出长文档全文…`
+                        ? `正在等待 DeepSeek (${deepseekConfig.model}) 生成报告…`
                         : AGENT_PIPELINE_STAGES[nextStage].detail,
                   }
                 : item,
@@ -350,8 +325,8 @@ export function EngineModeProvider({ children }: { children: React.ReactNode }) 
           complaint: input.complaint,
           imageUrl: input.imageUrl,
           engineLabel: dsResult
-            ? `${dsResult.provider} (${dsResult.model}) · 真实深度推理`
-            : '离线多 Agent 深度解析引擎 · 4 专家 2 轮对抗收敛',
+            ? `${dsResult.provider} (${dsResult.model}) 在线会诊`
+            : '离线会诊',
         });
 
         const finalReport: LongAgentReport = dsResult
@@ -368,13 +343,13 @@ export function EngineModeProvider({ children }: { children: React.ReactNode }) 
             item.id === id
               ? {
                   ...item,
-                  title: `${finalReport.plot.name} · ${finalReport.primaryName}${dsResult ? ' (DeepSeek)' : '深度长文档'}`,
+                  title: `${finalReport.plot.name} ${finalReport.primaryName}${dsResult ? ' (DeepSeek)' : '会诊报告'}`,
                   status: 'completed',
                   progress: 100,
                   stageIndex: AGENT_PIPELINE_STAGES.length - 1,
                   stageText: dsResult
-                    ? `DeepSeek (${dsResult.model}) 真实生成 ${finalReport.wordCount} 字长文档`
-                    : `长文档已就绪（约 ${finalReport.wordCount} 字 · 6 章节）`,
+                    ? `DeepSeek (${dsResult.model}) 已生成报告，共 ${finalReport.wordCount} 字`
+                    : `报告已完成（约 ${finalReport.wordCount} 字 6 章节）`,
                   report: finalReport,
                 }
               : item,
@@ -383,9 +358,9 @@ export function EngineModeProvider({ children }: { children: React.ReactNode }) 
 
         notification.success({
           message: dsResult
-            ? `DeepSeek (${dsResult.model}) 后台长文档已生成`
-            : 'Agent 后台解析完成 · 长文档已生成',
-          description: `《${finalReport.title}》（约 ${finalReport.wordCount} 字）已就绪，点击右下角后台任务坞即可阅读导出。`,
+            ? `DeepSeek (${dsResult.model}) 报告已完成`
+            : '诊断报告已生成',
+          description: `《${finalReport.title}》（约 ${finalReport.wordCount} 字）已完成，可在会诊记录中查看。`,
           placement: 'bottomRight',
           duration: 5,
         });

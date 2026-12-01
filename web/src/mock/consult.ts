@@ -91,7 +91,7 @@ function differentialTurn(det: DetectionRecord, plot: Plot, round: number): Agen
       label: '必要条件校验',
       items: [
         `${PEST_META[primary].name}：${PEST_META[primary].site}受害特征齐全，环境条件匹配（${PEST_META[primary].favorable.split('、').slice(0, 2).join('、')}）`,
-        `${PEST_META[competitor].name}：${competitor === primary ? '（缺同科对照）' : `部分症状重叠，但 ${PEST_META[competitor].site} 未见对应典型特征`}`,
+        `${PEST_META[competitor].name}：${competitor === primary ? '缺少同科对照' : `部分症状重叠，但 ${PEST_META[competitor].site} 未见对应典型特征`}`,
       ],
     },
     {
@@ -299,7 +299,7 @@ export function buildConsultSession(
         `防治后第 3、8 天由 ${plot.manager} 组织两次定点复查`,
       ],
       observations: [
-        `明日同机位（${det.cameraId}）定时抓拍对比病斑扩展`,
+        `明天用同一摄像头 ${det.cameraId} 定时拍摄，对比病斑变化`,
         `关注 48 小时内降雨预报，施药需保证药后 4 小时无雨`,
         '若出现急性型病斑或虫口突增，立即升级处置并复核防治方案',
       ],
@@ -315,11 +315,11 @@ export function buildConsultSession(
       },
       {
         heading: '防治建议与实施路径',
-        body: plantProtectionTurn(det, plot, 2).fields[2].items.map((s, i) => `${i + 1}. ${s}`).join('；') + '。',
+        body: plantProtectionTurn(det, plot, 2).fields[2].items.map((s, i) => `${i + 1}. ${s}`).join('。') + '。',
       },
       {
         heading: '风险边界与复查安排',
-        body: `当前综合风险 ${composite} 分（${riskLevelOf(composite) === 'critical' ? '严重' : riskLevelOf(composite) === 'high' ? '高' : riskLevelOf(composite) === 'medium' ? '中' : '低'}风险）。复查节点：防治后第 3 天与第 8 天；若风险上行越过 75 分阈值，系统将自动升级预警等级。`,
+        body: `当前综合风险 ${composite} 分（${riskLevelOf(composite) === 'critical' ? '严重' : riskLevelOf(composite) === 'high' ? '高' : riskLevelOf(composite) === 'medium' ? '中' : '低'}风险）。复查节点：防治后第 3 天与第 8 天。若风险上行越过 75 分阈值，系统将自动升级预警等级。`,
       },
     ],
     kbHits,

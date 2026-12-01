@@ -8,6 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { App as AntApp, Button, Card, Col, Empty, Progress, Row, Space } from 'antd';
 import {
   Activity,
+  Box,
   Camera,
   ArrowUpRight,
   ScanLine,
@@ -23,9 +24,13 @@ import {
   Thermometer,
   Zap,
 } from 'lucide-react';
+import { listPlots } from '@/api/services';
+import { FieldMap } from '@/components/FieldMap';
 import { DEMO_SAMPLES } from '@/data/demoSamples';
-import type { PestKey } from '@/types/domain';
+import { PEST_META, RISK_LEVEL_META } from '@/utils/constants';
+import type { PestKey, Plot } from '@/types/domain';
 
+const FieldScene = lazy(() => import('@/components/FieldScene'));
 const ReactECharts = lazy(() => import('echarts-for-react'));
 
 interface TelemetryData {
@@ -104,7 +109,7 @@ const CAMERA_PESTS: Partial<Record<string, PestKey | 'healthy'>> = {
 
 type DisplayFrame = {
   image: string;
-  result: { detected: boolean; top1_class_cn: string | null; top1_confidence: number | null; device?: string; inference_ms?: number };
+  result: { detected: boolean; top1_class?: string; top1_class_cn: string | null; top1_confidence: number | null; device?: string; inference_ms?: number };
 };
 
 function releaseDisplay(session: string) {
@@ -115,6 +120,7 @@ export default function Rk3588CockpitPage() {
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
   const { enqueueAgentTask, setInferenceRoute } = useEngineMode();
+  const [telemetryFailed, setTelemetryFailed] = useState(false);
   const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
   const [waveHistory, setWaveHistory] = useState<
     { t: string; npu: number | null; cpu: number | null; temp: number | null }[]
@@ -132,7 +138,7 @@ export default function Rk3588CockpitPage() {
     setOutputLines(previous => [line, ...previous.filter(item => item.source === source).slice(0, 2)]);
   }, []);
   const publishToBoard = !isBoardDisplay && (telemetry?.is_real_hardware || new URLSearchParams(window.location.search).get('source') === 'pc');
-  const cameraButtonLabel = publishToBoard ? '开启电脑摄像头并投屏' : '开启电脑摄像头';
+  const cameraButtonLabel = publishToBoard ? '开启摄像头并投屏' : '开启摄像头';
   const displaySession = useRef<string | null>(null);
   const [displayFrame, setDisplayFrame] = useState<DisplayFrame | null>(null);
   const [displayOffline, setDisplayOffline] = useState(false);
@@ -158,6 +164,7 @@ export default function Rk3588CockpitPage() {
         const data = (await res.json()) as TelemetryData;
         if (!alive) return;
         setTelemetry(data);
+        setTelemetryFailed(false);
         setWaveHistory((prev) => [
           ...prev.slice(-17),
           {
@@ -170,6 +177,7 @@ export default function Rk3588CockpitPage() {
       } catch {
         if (alive) {
           setTelemetry(null);
+          setTelemetryFailed(true);
           setWaveHistory([]);
         }
       } finally {
@@ -384,12 +392,13 @@ export default function Rk3588CockpitPage() {
   const telemetryChartOption = useMemo(
     () => ({
       backgroundColor: 'transparent',
+      textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
       grid: { top: 28, left: 38, right: 38, bottom: 24 },
       tooltip: { trigger: 'axis' },
       legend: {
         top: 0,
         right: 0,
-        textStyle: { color: '#A7C7B8', fontSize: 11 },
+        textStyle: { color: '#A7C7B8', fontSize: 14 },
         itemWidth: 12,
         itemHeight: 6,
       },
@@ -397,21 +406,21 @@ export default function Rk3588CockpitPage() {
         type: 'category',
         data: waveHistory.map((d) => d.t),
         axisLine: { lineStyle: { color: 'rgba(167, 243, 208, 0.2)' } },
-        axisLabel: { color: '#86AE9B', fontSize: 10 },
+        axisLabel: { color: '#86AE9B', fontSize: 14 },
       },
       yAxis: [
         {
           type: 'value',
           min: 0,
           max: 100,
-          axisLabel: { color: '#86AE9B', fontSize: 10, formatter: '{value}%' },
+          axisLabel: { color: '#86AE9B', fontSize: 14, formatter: '{value}%' },
           splitLine: { lineStyle: { color: 'rgba(167, 243, 208, 0.08)', type: 'dashed' } },
         },
         {
           type: 'value',
           min: 30,
           max: 85,
-          axisLabel: { color: '#F59E0B', fontSize: 10, formatter: '{value}℃' },
+          axisLabel: { color: '#F59E0B', fontSize: 14, formatter: '{value}℃' },
           splitLine: { show: false },
         },
       ],
@@ -459,19 +468,20 @@ export default function Rk3588CockpitPage() {
   // ECharts 2：20 轮压测耗时柱状分布
   const benchChartOption = useMemo(
     () => benchmark && ({
+      textStyle: { fontFamily: '"Times New Roman", "Field Song UI", "Field Song Full", serif' },
       grid: { top: 24, left: 42, right: 14, bottom: 24 },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${v} ms` },
       xAxis: {
         type: 'category',
         data: benchmark.latencies.map((_, i) => `#${i + 1}`),
-        axisLabel: { color: '#6E8278', fontSize: 10 },
+        axisLabel: { color: '#294335', fontSize: 14 },
         axisLine: { lineStyle: { color: '#DCE7E1' } },
       },
       yAxis: {
         type: 'value',
         name: 'ms',
-        nameTextStyle: { color: '#7C9086', fontSize: 10 },
-        axisLabel: { color: '#6E8278', fontSize: 10 },
+        nameTextStyle: { color: '#294335', fontSize: 14 },
+        axisLabel: { color: '#294335', fontSize: 14 },
         splitLine: { lineStyle: { color: '#EEF3F0', type: 'dashed' } },
       },
       series: [
@@ -495,85 +505,102 @@ export default function Rk3588CockpitPage() {
   const hasTelemetry = waveHistory.some(({ npu, cpu, temp }) => npu != null || cpu != null || temp != null);
   const metric = (value: number | null | undefined, unit: string) => value == null ? '—' : value + unit;
   const entrySamples = ['sample-blast-1', 'sample-brown-1', 'sample-healthy-1'];
-  const latestLatency = outputLines[0]?.result?.inference_ms ?? benchmark?.avg_ms ?? null;
 
-  const triggerOnlineAgentFromCurrent = useCallback(() => {
+  const [fieldId, setFieldId] = useState('P01');
+  const triggerOnlineAgentFromCurrent = () => {
     setInferenceRoute('online_agent');
-    const latestLine = outputLines[0]?.result;
-    const matchedSample =
-      DEMO_SAMPLES.find(
-        (s) =>
-          (camPred && s.pest === camPred.pest) ||
-          (latestLine?.top1_class_cn && s.title.includes(latestLine.top1_class_cn.slice(0, 2))),
-      ) ?? DEMO_SAMPLES[0];
-    const labelText = camPred?.label ?? latestLine?.top1_class_cn ?? matchedSample.title;
-    enqueueAgentTask({
-      plotId: matchedSample.plotId,
-      pest: camPred?.pest ?? matchedSample.pest,
-      boxes: matchedSample.boxes,
-      complaint: `来自${isBoardDisplay ? 'RK3588 边缘监测屏' : '电脑监测工作台'}在线 Agent 深度解析请求：初筛识别为「${labelText}」，请结合实时微气候与植保知识库输出完整 6 章节诊断与防治长文档。`,
-      imageUrl: matchedSample.imageUrl,
-      title: `${isBoardDisplay ? '板端在线' : '工作台在线'} · ${labelText}Agent 深度长文档`,
-    });
-    message.info('已投递至在线 Agent 深度解析队列，正在生成 6 章节完整诊断长文档…');
-  }, [camPred, enqueueAgentTask, isBoardDisplay, message, outputLines, setInferenceRoute]);
+    const camera = !displayFrame && cameraMode === 'live' ? camPred : null;
+    const sample = cameraMode === 'samples' ? outputLines.find(line => line.source === '叶片样本')?.result : undefined;
+    const result = displayFrame?.result ?? sample;
+    const pest = camera?.pest ?? CAMERA_PESTS[result?.top1_class ?? ''];
+    const label = camera?.label ?? result?.top1_class_cn;
+    if (!pest || !label) {
+      navigate('/consult?plotId=' + fieldId);
+      return;
+    }
+    function submit(imageUrl: string) {
+      if (!pest) return;
+      enqueueAgentTask({ plotId: fieldId, pest, boxes: [], imageUrl,
+        title: label + '会诊报告', complaint: '请复核当前影像。整图初筛结果为' + label + '。' });
+      message.info('已提交会诊，正在撰写报告。');
+    }
+    if (displayFrame) submit('data:image/jpeg;base64,' + displayFrame.image);
+    else if (camera) {
+      const reader = new FileReader();
+      reader.onload = () => { if (typeof reader.result === 'string') submit(reader.result); };
+      reader.onerror = () => message.error('无法读取这次采集的影像');
+      reader.readAsDataURL(camera.frame);
+    } else if (sample?.sourceImage) submit(sample.sourceImage);
+  };
+
+  const idle = !isBoardDisplay && cameraMode === 'off';
+  const [fieldPlots, setFieldPlots] = useState<Plot[]>([]);
+  const [flatView, setFlatView] = useState(false);
+  const useFlatView = useCallback(() => setFlatView(true), []);
+  useEffect(() => {
+    if (isBoardDisplay) return;
+    let mounted = true;
+    listPlots().then(plots => { if (mounted) setFieldPlots(plots); }).catch(useFlatView);
+    return () => { mounted = false; };
+  }, [isBoardDisplay, useFlatView]);
+  const field = fieldPlots.find(plot => plot.id === fieldId);
+  const captureActions = (
+    <div className="capture-actions">
+      {isBoardDisplay && <FarmWeather />}
+      {!isBoardDisplay && <Button icon={<Box size={15} />} onClick={() => navigate('/map?plot=' + encodeURIComponent(fieldId))}>查看地块</Button>}
+      <span className="device-status"><i className={telemetry ? 'connected' : ''} />
+        {telemetry?.is_real_hardware ? 'RK3588 已连接' : telemetry ? '识别服务已连接' : telemetryFailed ? '识别服务未连接' : '正在连接识别服务'}
+      </span>
+      {!isBoardDisplay && <Button aria-label="复制监测页地址" title="复制监测页地址" icon={<Copy size={15} />}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(new URL('/rk3588', window.location.href).href);
+            message.success('已复制监测页地址');
+          } catch { message.error('请从浏览器地址栏复制页面地址'); }
+        }} />}
+      <Button aria-label={isFullscreen ? '退出全屏' : '进入全屏'} onClick={toggleFullscreen}
+        icon={isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />} />
+    </div>
+  );
+  const modeToolbar = (
+    <InferenceModeMatrix
+      variant={isBoardDisplay ? 'board' : 'capture'}
+      onOpenConsult={() => navigate('/consult')}
+      onOpenFusion={() => navigate('/identify')}
+      onRunYolo={() => {
+        setOutputLines([]);
+        setCameraMode('samples');
+      }}
+      onTriggerAgent={triggerOnlineAgentFromCurrent}
+    />
+  );
+  const readout = (
+    <InferenceOutput
+      lines={outputLines} active={Boolean(displayFrame) || cameraMode !== 'off'}
+      offline={displayOffline} device={telemetry?.inference_engine.device} model={telemetry?.inference_engine.model_file}
+    />
+  );
 
   return (
-    <div>
-      <section className="capture-title">
-        <div>
-          <span className="capture-eyebrow">
-            {isBoardDisplay ? 'RK3588 EDGE REAL-TIME DISPLAY' : 'RICEGUARD · PC 全面监测控制台'}
-          </span>
-          <h1>{sampleView ? '稻影知微 · 样本推理' : isBoardDisplay ? '稻影知微 · 边缘监测屏' : '水稻现场监测工作台'}</h1>
-          <p>{isBoardDisplay ? '浙江杭州 · RK3588 轻量实时推理屏' : '浙江杭州 · 摄像头实时采集、在线/离线双模推理与板端遥测'}</p>
-        </div>
-        <div className="capture-actions">
-          {isBoardDisplay && <FarmWeather />}
-          <span className="device-status"><i className={telemetry ? 'connected' : ''} />
-            {telemetry?.is_real_hardware ? 'RK3588 已连接' : telemetry ? '推理服务已连接' : '正在连接推理服务'}
-          </span>
-          {!isBoardDisplay && !document.querySelector('meta[name="riceguard-access"][content="remote"]') &&
-            <a className="output-link" href="/rk3588?display=1" target="_blank" rel="noreferrer">打开板端实时屏 ↗</a>}
-          {!isBoardDisplay && <Button aria-label="复制监测页地址" title="复制监测页地址" icon={<Copy size={15} />}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(new URL('/rk3588', window.location.href).href);
-                message.success('已复制监测页地址');
-              } catch { message.error('请从浏览器地址栏复制页面地址'); }
-            }} />}
-          <Button aria-label={isFullscreen ? '退出全屏' : '进入全屏'} onClick={toggleFullscreen}
-            icon={isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />} />
-        </div>
-      </section>
-
-      {/* 在线推理（Agent 深度解析）vs 离线推理（不需要网络：YOLO 直接推理 + 视觉融合与 DeepSeek 离线协同） */}
-      <InferenceModeMatrix
-        variant={isBoardDisplay ? 'board' : 'pc'}
-        activeModel={telemetry?.inference_engine.model_file}
-        activeDevice={telemetry?.inference_engine.device}
-        lastLatencyMs={latestLatency}
-        onOpenConsult={() => navigate('/consult')}
-        onOpenFusion={() => navigate('/identify')}
-        onRunYolo={() => {
-          setOutputLines([]);
-          setCameraMode('samples');
-        }}
-        onTriggerAgent={triggerOnlineAgentFromCurrent}
-      />
-
+    <div className="capture-desk">
+        <section className="capture-title">
+          <h1>{sampleView ? '样本识别' : isBoardDisplay ? '板端监测' : '现场采集'}</h1>
+          {captureActions}
+        </section>
+        {modeToolbar}
       <Row gutter={[16, 16]} className="capture-grid">
-        <Col xs={24} lg={16}>
+        <Col xs={24} lg={17}>
           <Card
+            className="camera-card"
             size="small"
             style={{ height: '100%' }}
-            title={
+            title={!idle &&
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
                 <Radio size={15} color="#0F7A52" />
-                {cameraMode === 'samples' && !displayFrame ? '板端样本识别' : isBoardDisplay ? '电脑摄像头 · 板端推理' : '摄像头实时监测'}
+                {cameraMode === 'samples' && !displayFrame ? '板端样本识别' : isBoardDisplay ? '摄像头投屏' : '采集画面'}
               </span>
             }
-            extra={
+            extra={!idle &&
               <Space size={6}>
                 {isBoardDisplay && !sampleView && !displayFrame && (
                   <Button size="small" onClick={() => { setOutputLines([]); setCameraMode(cameraMode === 'samples' ? 'off' : 'samples'); }}>
@@ -589,30 +616,21 @@ export default function Rk3588CockpitPage() {
               </Space>
             }
           >
-            <div className="capture-viewport"
-              style={{
-                position: 'relative',
-                height: 'clamp(310px, 42vh, 438px)',
-                borderRadius: 13,
-                overflow: 'hidden',
-                background: '#081611',
-                border: '1px solid rgba(52, 211, 153, 0.28)',
-              }}
-            >
+            <div className={idle ? 'paddy-preview' : 'capture-viewport'}>
               {displayFrame ? (
                 <div className="board-sample">
                   <img src={'data:image/jpeg;base64,' + displayFrame.image} alt="电脑摄像头监测框画面" />
-                  <span className="board-source">电脑摄像头 · 监测框</span>
+                  <span className="board-source">电脑摄像头</span>
                   <div className="board-reading" role="status">
                     <div><Activity size={20} /><strong>{displayFrame.result.detected ? displayFrame.result.top1_class_cn : '未检测到水稻叶片'}</strong></div>
-                    {displayFrame.result.detected && <p>{displayFrame.result.device}　·　{displayFrame.result.inference_ms} ms　·　置信度 {((displayFrame.result.top1_confidence ?? 0) * 100).toFixed(1)}%</p>}
+                    {displayFrame.result.detected && <p>{displayFrame.result.device}　{displayFrame.result.inference_ms} ms　置信度 {((displayFrame.result.top1_confidence ?? 0) * 100).toFixed(1)}%</p>}
                   </div>
                 </div>
               ) : isBoardDisplay && cameraMode !== 'samples' ? (
                 <div className="edge-waiting" role="status">
                   <Camera size={40} strokeWidth={1.5} color="#34D399" />
                   <strong>{displayOffline ? '正在重连板端服务' : '等待电脑摄像头画面接入'}</strong>
-                  <span>可在电脑工作台点击“开启电脑摄像头并投屏”，或点右上角“运行板端样本”体验离线 YOLO 直推</span>
+                  <span>在电脑端开启摄像头投屏，或选择板端样本。</span>
                 </div>
               ) : cameraMode === 'live' ? (
                 <>
@@ -644,7 +662,7 @@ export default function Rk3588CockpitPage() {
                     }}
                   >
                     <div className="rg-scan-beam" />
-                    <div style={{ position: 'relative', zIndex: 13, padding: '4px 6px', textAlign: 'center', fontSize: 11, fontWeight: 600, color: '#ECFDF5', background: 'rgba(8, 22, 16, 0.78)' }}>
+                    <div style={{ position: 'relative', zIndex: 13, padding: '4px 6px', textAlign: 'center', fontSize: 14, fontWeight: 600, color: '#ECFDF5', background: 'rgba(8, 22, 16, 0.78)' }}>
                       将稻叶放入框内
                     </div>
                   </div>
@@ -652,49 +670,22 @@ export default function Rk3588CockpitPage() {
               ) : cameraMode === 'samples' ? (
                 <BoardSampleMonitor onOutput={recordOutput} />
               ) : (
-                <div
-                  style={{
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 20,
-                    textAlign: 'center',
-                    color: '#D1FAE5',
-                    background:
-                      "linear-gradient(90deg,rgba(7,28,21,.85),rgba(7,28,21,.43)), url('/demo-images/healthy_2.jpg') center / cover",
-                  }}
-                >
-                  <Camera size={38} color="#34D399" style={{ marginBottom: 10 }} />
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: '#FFFFFF', marginBottom: 6 }}>
-                    摄像头待采集
+                <div className="paddy-studio">
+                  {flatView ? <FieldMap plots={fieldPlots} selectedPlotId={fieldId} onSelect={setFieldId} showDevices={false} /> : (
+                    <Suspense fallback={<div className="field-scene scene-loading">正在打开田间视图…</div>}>
+                      <FieldScene plots={fieldPlots} selected={fieldId} onSelect={setFieldId} onUnavailable={useFlatView} />
+                    </Suspense>
+                  )}
+                  <div className="paddy-actions">
+                    <strong className="paddy-caption"><Camera size={18} />摄像头待机</strong>
+                    <Space wrap>
+                      <Button type="primary" icon={<Camera size={16} />} loading={connecting}
+                        disabled={!telemetry && !publishToBoard} onClick={startLiveCamera}>{cameraButtonLabel}</Button>
+                      <Button disabled={connecting} onClick={() => { setOutputLines([]); setCameraMode('samples'); }}>
+                        使用样本 <ArrowUpRight size={16} />
+                      </Button>
+                    </Space>
                   </div>
-                  <div style={{ fontSize: 12, color: 'rgba(209, 250, 229, 0.72)', maxWidth: 340, lineHeight: 1.65, marginBottom: 14 }}>
-                    稻叶或手机上的叶片照片均可放入监测框。
-                  </div>
-                  <Space>
-                    <Button
-                      type="primary"
-                      icon={<Camera size={14} />}
-                      loading={connecting}
-                      disabled={!telemetry && !publishToBoard}
-                      onClick={startLiveCamera}
-                      style={{ background: '#0F7A52', border: 'none', fontWeight: 600 }}
-                    >
-                      {cameraButtonLabel}
-                    </Button>
-                    <Button
-                      disabled={connecting} onClick={() => { setOutputLines([]); setCameraMode('samples'); }}
-                      style={{
-                        background: 'rgba(255,255,255,0.08)',
-                        borderColor: 'rgba(255,255,255,0.2)',
-                        color: '#ECFDF5',
-                      }}
-                    >
-                      运行样本识别
-                    </Button>
-                  </Space>
                 </div>
               )}
 
@@ -722,7 +713,7 @@ export default function Rk3588CockpitPage() {
                         background: 'rgba(8, 22, 16, 0.84)',
                         border: '1px solid rgba(52, 211, 153, 0.45)',
                         color: '#6EE7B7',
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: 700,
                       }}
                     >
@@ -738,7 +729,7 @@ export default function Rk3588CockpitPage() {
                           background: 'rgba(16, 185, 129, 0.26)',
                           border: '1px solid #34D399',
                           color: '#FFFFFF',
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: 700,
                         }}
                       >
@@ -759,7 +750,7 @@ export default function Rk3588CockpitPage() {
                         borderRadius: 11,
                         background: 'rgba(8, 22, 16, 0.86)',
                         color: '#D5E7DE',
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: 600,
                       }}
                     >
@@ -792,11 +783,11 @@ export default function Rk3588CockpitPage() {
                           <ShieldAlert size={18} color="#FB7185" />
                         )}
                         <div>
-                          <div style={{ fontSize: 13.5, fontWeight: 800, color: '#FFFFFF' }}>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF' }}>
                             实时识别：{camPred.label}
                           </div>
-                          <div className="num" style={{ fontSize: 11, color: '#A7F3D0' }}>
-                            置信度 {(camPred.confidence * 100).toFixed(1)}% · {camPred.backend}
+                          <div className="num" style={{ fontSize: 14, color: '#A7F3D0' }}>
+                            置信度 {(camPred.confidence * 100).toFixed(1)}% {camPred.backend}
                           </div>
                         </div>
                       </div>
@@ -812,47 +803,56 @@ export default function Rk3588CockpitPage() {
 
           </Card>
         </Col>
-        <Col xs={24} lg={8}>
-          <InferenceOutput lines={outputLines} active={Boolean(displayFrame) || cameraMode !== 'off'}
-            offline={displayOffline} device={telemetry?.inference_engine.device} model={telemetry?.inference_engine.model_file} />
+        <Col xs={24} lg={7}>
+          {idle && field && !outputLines.length ? (
+            <aside className="plot-inspector" aria-label="所选地块">
+              <header>
+                <h2>{field.name}</h2>
+                <Button type="text" aria-label="打开地块档案" title="打开地块档案"
+                  icon={<ArrowUpRight size={20} />} onClick={() => navigate('/map?plot=' + encodeURIComponent(field.id))} />
+              </header>
+              <section className={`plot-risk-summary risk-${field.riskLevel}`} aria-label="综合风险">
+                <div className="plot-score"><span>综合风险</span><div><strong>{field.compositeRisk}</strong> 分</div></div>
+                <div className="plot-guidance"><b>{RISK_LEVEL_META[field.riskLevel].label}</b><span>{RISK_LEVEL_META[field.riskLevel].action}</span></div>
+              </section>
+              <dl>
+                <div><dt>品种</dt><dd>{field.variety}</dd></div>
+                <div><dt>生育期</dt><dd>{field.stage}</dd></div>
+                <div><dt>面积</dt><dd>{field.areaMu} 亩</dd></div>
+              </dl>
+            </aside>
+          ) : readout}
         </Col>
       </Row>
       {!isBoardDisplay && <>
       <aside className="capture-samples capture-library">
-            <div className="sample-panel-title"><ScanLine size={20} /><h2>叶片影像识别</h2></div>
-            <p>选择田间样本，或上传照片进行融合分类。</p>
+            <div className="sample-panel-title">
+              <h2>田间样本</h2>
+              <Space wrap>
+                <Button type="text" href="/rk3588?display=1&input=samples" target="_blank" rel="noreferrer">在板端识别样本</Button>
+                <Button onClick={() => navigate('/identify')}>上传照片</Button>
+              </Space>
+            </div>
             <div className="sample-entry-list">
               {DEMO_SAMPLES.filter(sample => entrySamples.includes(sample.id)).map(sample =>
                 <button key={sample.id} onClick={() => navigate('/identify?sample=' + sample.id)}>
                   <img src={sample.imageUrl} alt="" />
-                  <span><strong>{sample.title.split(' · ')[0]}</strong><small>{sample.stage} · 田间样本</small></span>
+                  <span><strong>{sample.pest === 'healthy' ? '健康叶片' : PEST_META[sample.pest].name}</strong></span>
                   <ArrowUpRight size={17} />
                 </button>
               )}
             </div>
-            <Space wrap><Button onClick={() => navigate('/identify')}>打开影像识别</Button>
-              <Button href="/rk3588?display=1&input=samples" target="_blank" rel="noreferrer">运行板端样本推理 ↗</Button></Space>
           </aside>
       <Row style={{ marginTop: 16 }}>
         <Col xs={24} lg={24}>
-          <div
-            style={{
-              borderRadius: 16,
-              padding: 18,
-              background: 'linear-gradient(155deg, #091B14 0%, #0E291F 60%, #0A1E16 100%)',
-              border: '1px solid rgba(52, 211, 153, 0.22)',
-              color: '#ECFDF5',
-              boxShadow: '0 14px 32px -12px rgba(8, 23, 17, 0.42)',
-              height: '100%',
-            }}
-          >
+          <div className="telemetry-panel">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14.5, fontWeight: 700, color: '#FFFFFF' }}>
                 <Cpu size={17} color="#34D399" />
-                硬件遥测
+                设备运行情况
               </span>
-              <span className="num" style={{ fontSize: 11.5, color: '#6EE7B7' }}>
-                NPU 频率 {metric(telemetry?.npu.freq_mhz, ' MHz')} · 运行时长 {metric(telemetry?.uptime_hours, ' h')}
+              <span className="num" style={{ fontSize: 14, color: '#6EE7B7' }}>
+                NPU 频率 {metric(telemetry?.npu.freq_mhz, ' MHz')} 运行时长 {metric(telemetry?.uptime_hours, ' h')}
               </span>
             </div>
 
@@ -868,7 +868,7 @@ export default function Rk3588CockpitPage() {
                       border: '1px solid rgba(52, 211, 153, 0.18)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
                       <span style={{ color: '#A7F3D0', fontWeight: 600 }}>NPU Core {idx}</span>
                       <span className="num" style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF' }}>
                         {pct}%
@@ -923,14 +923,14 @@ export default function Rk3588CockpitPage() {
                       border: '1px solid rgba(255,255,255,0.08)',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#9CC0AF' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, color: '#9CC0AF' }}>
                       {m.icon}
                       {m.label}
                     </div>
                     <div className="num" style={{ fontSize: 15.5, fontWeight: 800, color: '#FFFFFF', marginTop: 4 }}>
                       {m.val}
                     </div>
-                    <div style={{ fontSize: 10, color: 'rgba(209,250,229,0.55)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: 14, color: '#effbe9', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {m.sub}
                     </div>
                   </div>
@@ -970,7 +970,7 @@ export default function Rk3588CockpitPage() {
               ].map(([label, value]) => (
                 <Col xs={12} sm={6} key={label}>
                   <div style={{ padding: '8px 10px', borderRadius: 10, background: '#F6FAF7', border: '1px solid #E1ECE6', textAlign: 'center' }}>
-                    <div style={{ fontSize: 11, color: '#61766C' }}>{label}</div>
+                    <div style={{ fontSize: 14, color: '#294335' }}>{label}</div>
                     <div className="num" style={{ fontWeight: 700, marginTop: 4 }}>{value}</div>
                   </div>
                 </Col>

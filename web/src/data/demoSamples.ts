@@ -1,3 +1,4 @@
+import { patrolPhotos } from './patrolPhotos';
 import type { DetectionBox, PestKey, Severity } from '@/types/domain';
 
 export interface DemoSample {
@@ -26,21 +27,21 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-blast-1',
     name: 'leaf_blast_1.jpg',
-    title: '稻瘟病 · 叶瘟典型梭形斑',
-    subtitle: '东区 1 号田 · 拔节期 · 病斑中央灰白边缘褐色',
+    title: '稻瘟病（叶瘟典型梭形斑）',
+    subtitle: '东区 1 号田 拔节期（病斑中央灰白边缘褐色）',
     imageUrl: '/demo-images/leaf_blast_1.jpg',
     pest: 'rice_blast',
     plotId: 'P01',
     stage: '拔节期',
     inferenceMs: 28,
     boxes: [
-      { id: 'B1', pest: 'rice_blast', confidence: 0.962, lesionAreaPct: 6.8, severity: '严重', bbox: [0.18, 0.24, 0.34, 0.28] },
-      { id: 'B2', pest: 'rice_blast', confidence: 0.918, lesionAreaPct: 4.2, severity: '偏重', bbox: [0.54, 0.44, 0.28, 0.24] },
-      { id: 'B3', pest: 'rice_blast', confidence: 0.845, lesionAreaPct: 2.1, severity: '中等', bbox: [0.28, 0.60, 0.22, 0.18] },
+      { id: 'B1', pest: 'rice_blast', confidence: 0.962, lesionAreaPct: 6.8, severity: '严重', bbox: patrolPhotos.rice_blast![0].regions[0] },
+      { id: 'B2', pest: 'rice_blast', confidence: 0.918, lesionAreaPct: 4.2, severity: '偏重', bbox: patrolPhotos.rice_blast![0].regions[1] },
+      { id: 'B3', pest: 'rice_blast', confidence: 0.845, lesionAreaPct: 2.1, severity: '中等', bbox: patrolPhotos.rice_blast![0].regions[2] },
     ],
     quickAction: {
       urgency: 'immediate',
-      headline: '高传染性叶瘟扩展期 · 建议 24h 内应急封控',
+      headline: '高传染性叶瘟扩展期 建议 24h 内应急封控',
       drug: '75% 三环唑可湿性粉剂 + 40% 稻瘟灵乳油',
       dosage: '三环唑 25g/亩 对水 30kg 均匀细雾喷施',
       window: '今日 16:30–18:30（避开高温与降雨）',
@@ -51,20 +52,20 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-sheath-1',
     name: 'sheath_blight_1.jpg',
-    title: '纹枯病 · 叶鞘云纹状病斑',
-    subtitle: '东区 3 号田 · 孕穗期 · 近水面叶鞘云纹扩展',
+    title: '纹枯病（叶鞘云纹状病斑）',
+    subtitle: '东区 3 号田 孕穗期（近水面叶鞘云纹扩展）',
     imageUrl: '/demo-images/sheath_blight_1.jpg',
     pest: 'sheath_blight',
     plotId: 'P03',
     stage: '孕穗期',
     inferenceMs: 31,
     boxes: [
-      { id: 'S1', pest: 'sheath_blight', confidence: 0.946, lesionAreaPct: 8.4, severity: '偏重', bbox: [0.22, 0.26, 0.36, 0.34] },
-      { id: 'S2', pest: 'sheath_blight', confidence: 0.891, lesionAreaPct: 5.1, severity: '中等', bbox: [0.52, 0.48, 0.30, 0.28] },
+      { id: 'S1', pest: 'sheath_blight', confidence: 0.946, lesionAreaPct: 8.4, severity: '偏重', bbox: patrolPhotos.sheath_blight![0].regions[0] },
+      { id: 'S2', pest: 'sheath_blight', confidence: 0.891, lesionAreaPct: 5.1, severity: '中等', bbox: patrolPhotos.sheath_blight![0].regions[1] },
     ],
     quickAction: {
       urgency: 'immediate',
-      headline: '纹枯病向上位叶鞘蔓延 · 须压低田间菌核基数',
+      headline: '纹枯病向上位叶鞘蔓延 须压低田间菌核基数',
       drug: '24% 噻呋酰胺悬浮剂（或 30% 苯甲·丙环唑）',
       dosage: '20 mL/亩 对水 45kg，喷头对准稻株中下部叶鞘',
       window: '48 小时内趁露水干后粗雾淋喷',
@@ -75,21 +76,21 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-brown-1',
     name: 'brown_spot_1.jpg',
-    title: '褐斑病 · 芝麻状深褐椭圆斑',
-    subtitle: '东区 2 号田 · 拔节期 · 叶片密布深褐色斑点',
+    title: '褐斑病（芝麻状深褐椭圆斑）',
+    subtitle: '东区 2 号田 拔节期（叶片密布深褐色斑点）',
     imageUrl: '/demo-images/brown_spot_1.jpg',
     pest: 'brown_spot',
     plotId: 'P02',
     stage: '拔节期',
     inferenceMs: 26,
     boxes: [
-      { id: 'BR1', pest: 'brown_spot', confidence: 0.934, lesionAreaPct: 4.9, severity: '中等', bbox: [0.20, 0.22, 0.28, 0.26] },
-      { id: 'BR2', pest: 'brown_spot', confidence: 0.876, lesionAreaPct: 3.4, severity: '中等', bbox: [0.50, 0.36, 0.26, 0.24] },
-      { id: 'BR3', pest: 'brown_spot', confidence: 0.812, lesionAreaPct: 2.2, severity: '轻微', bbox: [0.34, 0.62, 0.24, 0.20] },
+      { id: 'BR1', pest: 'brown_spot', confidence: 0.934, lesionAreaPct: 4.9, severity: '中等', bbox: patrolPhotos.brown_spot![0].regions[0] },
+      { id: 'BR2', pest: 'brown_spot', confidence: 0.876, lesionAreaPct: 3.4, severity: '中等', bbox: patrolPhotos.brown_spot![0].regions[1] },
+      { id: 'BR3', pest: 'brown_spot', confidence: 0.812, lesionAreaPct: 2.2, severity: '轻微', bbox: patrolPhotos.brown_spot![0].regions[2] },
     ],
     quickAction: {
       urgency: 'warning',
-      headline: '营养失衡诱发型褐斑病 · 杀菌与补钾同步推进',
+      headline: '营养失衡诱发型褐斑病 杀菌与补钾同步推进',
       drug: '30% 苯甲·丙环唑乳油 + 98% 磷酸二氢钾',
       dosage: '苯甲·丙环唑 15 mL + 磷酸二氢钾 100g / 亩叶面喷施',
       window: '72 小时内完成首次叶面肥药同喷',
@@ -100,20 +101,20 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-streak-1',
     name: 'bacterial_streak_1.jpg',
-    title: '细菌性条斑病 · 暗绿水渍条斑',
-    subtitle: '西区 3 号田 · 抽穗期 · 沿叶脉半透明条状扩展',
+    title: '细菌性条斑病（暗绿水渍条斑）',
+    subtitle: '西区 3 号田 抽穗期（沿叶脉半透明条状扩展）',
     imageUrl: '/demo-images/bacterial_streak_1.jpg',
     pest: 'bacterial_streak',
     plotId: 'P07',
     stage: '抽穗期',
     inferenceMs: 29,
     boxes: [
-      { id: 'ST1', pest: 'bacterial_streak', confidence: 0.951, lesionAreaPct: 7.3, severity: '偏重', bbox: [0.16, 0.28, 0.42, 0.22] },
-      { id: 'ST2', pest: 'bacterial_streak', confidence: 0.884, lesionAreaPct: 3.9, severity: '中等', bbox: [0.46, 0.54, 0.36, 0.20] },
+      { id: 'ST1', pest: 'bacterial_streak', confidence: 0.951, lesionAreaPct: 7.3, severity: '偏重', bbox: patrolPhotos.bacterial_streak![0].regions[0] },
+      { id: 'ST2', pest: 'bacterial_streak', confidence: 0.884, lesionAreaPct: 3.9, severity: '中等', bbox: patrolPhotos.bacterial_streak![0].regions[1] },
     ],
     quickAction: {
       urgency: 'immediate',
-      headline: '细菌性病害暴发预警 · 严防风雨串灌扩散',
+      headline: '细菌性病害暴发预警 严防风雨串灌扩散',
       drug: '20% 噻菌铜悬浮剂（或 20% 噻唑锌悬浮剂）',
       dosage: '120 mL/亩 对水 35kg，7 天后复防 1 次',
       window: '雨停露干后 24 小时内抢晴施药',
@@ -124,20 +125,20 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-blast-2',
     name: 'leaf_blast_2.jpg',
-    title: '稻瘟病 · 急性型灰绿病斑',
-    subtitle: '东区 1 号田 · 加密抓拍 · 流行暴发前兆',
+    title: '稻瘟病（急性型灰绿病斑）',
+    subtitle: '东区 1 号田 加密抓拍（流行暴发前兆）',
     imageUrl: '/demo-images/leaf_blast_2.jpg',
     pest: 'rice_blast',
     plotId: 'P01',
     stage: '拔节期',
     inferenceMs: 25,
     boxes: [
-      { id: 'B21', pest: 'rice_blast', confidence: 0.974, lesionAreaPct: 9.6, severity: '严重', bbox: [0.24, 0.20, 0.40, 0.34] },
-      { id: 'B22', pest: 'rice_blast', confidence: 0.902, lesionAreaPct: 4.5, severity: '偏重', bbox: [0.50, 0.56, 0.28, 0.22] },
+      { id: 'B21', pest: 'rice_blast', confidence: 0.974, lesionAreaPct: 9.6, severity: '严重', bbox: patrolPhotos.rice_blast![1].regions[0] },
+      { id: 'B22', pest: 'rice_blast', confidence: 0.902, lesionAreaPct: 4.5, severity: '偏重', bbox: patrolPhotos.rice_blast![1].regions[1] },
     ],
     quickAction: {
       urgency: 'immediate',
-      headline: '急性型稻瘟病斑检出 · 属于流行暴发高危信号',
+      headline: '急性型稻瘟病斑检出 属于流行暴发高危信号',
       drug: '9% 吡唑醚菌酯微囊悬浮剂 + 75% 三环唑',
       dosage: '吡唑醚菌酯 40 mL + 三环唑 25g / 亩复配速效+持效防治',
       window: '立即组织植保无人机统防统治（<12h）',
@@ -148,8 +149,8 @@ export const DEMO_SAMPLES: DemoSample[] = [
   {
     id: 'sample-healthy-1',
     name: 'healthy_1.jpg',
-    title: '健康水稻叶片 · 基准对照样本',
-    subtitle: '西区 4 号田 · 灌浆期 · 叶色青绿无病斑',
+    title: '健康水稻叶片（基准对照样本）',
+    subtitle: '西区 4 号田 灌浆期（叶色青绿无病斑）',
     imageUrl: '/demo-images/healthy_1.jpg',
     pest: 'healthy',
     plotId: 'P08',
@@ -158,7 +159,7 @@ export const DEMO_SAMPLES: DemoSample[] = [
     boxes: [],
     quickAction: {
       urgency: 'normal',
-      headline: '叶片长势健壮 · 未检出显著病虫害目标',
+      headline: '叶片长势健壮 未检出显著病虫害目标',
       drug: '无需化学施药（维持生态预防）',
       dosage: '可按需叶面喷施 0.2% 磷酸二氢钾促灌浆增重',
       window: '维持 5 天/次常规边缘视觉巡检',
@@ -168,30 +169,12 @@ export const DEMO_SAMPLES: DemoSample[] = [
   },
 ];
 
-const PEST_IMAGE_MAP: Record<string, string[]> = {
-  rice_blast: ['/demo-images/leaf_blast_1.jpg', '/demo-images/leaf_blast_2.jpg'],
-  sheath_blight: ['/demo-images/sheath_blight_1.jpg', '/demo-images/sheath_blight_2.jpg'],
-  brown_spot: ['/demo-images/brown_spot_1.jpg', '/demo-images/brown_spot_2.jpg'],
-  bacterial_streak: ['/demo-images/bacterial_streak_1.jpg', '/demo-images/bacterial_streak_2.jpg'],
-  bacterial_blight: ['/demo-images/bacterial_streak_2.jpg', '/demo-images/bacterial_streak_1.jpg'],
-  rice_planthopper: ['/demo-images/sheath_blight_2.jpg', '/demo-images/brown_spot_2.jpg'],
-  rice_leaf_roller: ['/demo-images/leaf_blast_2.jpg', '/demo-images/brown_spot_1.jpg'],
-  striped_stem_borer: ['/demo-images/sheath_blight_1.jpg', '/demo-images/brown_spot_2.jpg'],
-  healthy: ['/demo-images/healthy_1.jpg', '/demo-images/healthy_2.jpg'],
-};
-
-export function getDemoImageForPest(pest?: PestKey | 'healthy', seed = 0): string {
-  const key = pest ?? 'healthy';
-  const pool = PEST_IMAGE_MAP[key] ?? PEST_IMAGE_MAP.healthy;
-  return pool[Math.abs(seed) % pool.length];
-}
-
 export function getQuickActionForPest(pest: PestKey | 'healthy'): DemoSample['quickAction'] {
   const match = DEMO_SAMPLES.find((s) => s.pest === pest);
   if (match) return match.quickAction;
   return {
     urgency: 'warning',
-    headline: '检出潜在田间病虫害 · 建议结合微气候及时干预',
+    headline: '检出潜在田间病虫害 建议结合微气候及时干预',
     drug: '对症高效低毒复配制剂（参见植保知识库）',
     dosage: '按标准推荐剂量对水 30~45 kg 均匀喷雾',
     window: '未来 48 小时内避开正午高温窗口施药',

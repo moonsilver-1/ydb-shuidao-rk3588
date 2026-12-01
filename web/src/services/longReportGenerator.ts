@@ -4,7 +4,6 @@ import { plotById } from '@/mock/farm';
 import { genEnvSeries, genRiskSeries } from '@/mock/env';
 import { computeEnvRisk, computeTrendRisk, riskLevelOf } from '@/utils/risk';
 import { caseRecords } from '@/mock/knowledge';
-import { getDemoImageForPest } from '@/data/demoSamples';
 
 export interface DifferentialRow {
   disease: string;
@@ -90,7 +89,7 @@ export interface LongAgentReport {
   visualRisk: number;
   envRisk: number;
   trendRisk: number;
-  imageUrl: string;
+  imageUrl?: string;
   boxes: DetectionBox[];
   complaint: string;
   executiveSummary: {
@@ -127,7 +126,7 @@ const DISEASE_PACKS: Record<string, DiseaseKnowledgePack> = {
         latin: 'Magnaporthe oryzae',
         probability: 94.6,
         matchingFeatures: '梭形病斑、中央灰白、边缘褐色伴黄色晕圈，潮湿背面灰绿霉层，符合高湿连阴雨流行特征',
-        excludingEvidence: '无明显矛盾特征；局部早期微斑已纳入第 3 天复拍跟踪队列',
+        excludingEvidence: '无明显矛盾特征。局部早期微斑已纳入第 3 天复拍跟踪队列',
         verdict: '首选确诊',
       },
       {
@@ -149,17 +148,17 @@ const DISEASE_PACKS: Record<string, DiseaseKnowledgePack> = {
     ],
     prescriptions: [
       {
-        stage: '第 1 次应急封控（D+0）',
+        stage: '当天首次防治',
         agentName: '三环唑 + 吡唑醚菌酯',
         activeIngredient: '75% 三环唑 WP + 9% 吡唑醚菌酯 CS',
         dosagePerMu: '25 g + 40 mL',
-        dilution: '对水 30 kg（飞防对水 1.8 L）',
+        dilution: '对水 30 kg，飞防对水 1.8 L',
         targetPart: '中上部功能叶正反面及发病中心外扩 5 m',
         phiDays: '21 天',
         notes: '保护 + 治疗双通路复配，阻断黑色素合成并迅速抑制产孢',
       },
       {
-        stage: '第 2 次巩固轮换（D+7）',
+        stage: '第 7 天轮换用药',
         agentName: '稻瘟灵 + 春雷霉素',
         activeIngredient: '40% 稻瘟灵 EC + 2% 春雷霉素 AS',
         dosagePerMu: '80 mL + 100 mL',
@@ -169,7 +168,7 @@ const DISEASE_PACKS: Record<string, DiseaseKnowledgePack> = {
         notes: '更换作用机理延缓抗药性，重点压制潜在急性型再侵染',
       },
       {
-        stage: '破口前预防穗颈瘟（关键期）',
+        stage: '破口前预防穗颈瘟',
         agentName: '稻瘟酰胺 · 嘧菌酯',
         activeIngredient: '32.5% 苯甲·嘧菌酯 SC + 20% 稻瘟酰胺 SC',
         dosagePerMu: '30 mL + 50 mL',
@@ -192,7 +191,7 @@ const DISEASE_PACKS: Record<string, DiseaseKnowledgePack> = {
     morphology:
       '近水面叶鞘初呈暗绿色水渍状椭圆形斑块，迅速扩大并相互融合形成典型“云纹状”大斑：斑心灰绿至灰白色，边缘呈波浪状褐色至深褐色。高湿条件下病部表面可见白色蛛丝状菌丝体，后期菌丝扭结形成初为白色、后转深褐色萝卜籽状菌核（直径 1–3 mm），易脱落浮于水面随灌溉水流传播。',
     epidemiology:
-      '水稻纹枯病由立枯丝核菌（Rhizoctonia solani AG-1 IA）引发，属典型高温高湿与密植郁闭型病害。气温 28–32℃、田间相对湿度 > 95% 时水平扩展速度最快；拔节至孕穗期随着稻株封行，病斑由基部叶鞘沿茎秆垂直向上攀爬至剑叶及穗部，造成稻株倒伏、瘪谷率陡增。',
+      '水稻纹枯病由立枯丝核菌（Rhizoctonia solani AG-1 IA）引发，属典型高温高湿与密植郁闭型病害。气温 28–32℃、田间相对湿度 > 95% 时水平扩展速度最快。拔节至孕穗期随着稻株封行，病斑由基部叶鞘沿茎秆垂直向上攀爬至剑叶及穗部，造成稻株倒伏、瘪谷率陡增。',
     diffCandidates: [
       {
         disease: '水稻纹枯病',
@@ -305,7 +304,7 @@ const DISEASE_PACKS: Record<string, DiseaseKnowledgePack> = {
     ],
     waterFert: [
       '严禁长期深水淹灌，执行干湿交替灌溉以增加土壤通气性、排除硫化氢等根系毒物。',
-      '测土配方补施钾肥 5–8 kg/亩；若检测土壤 pH < 5.5，下次整地前增施生石灰 40 kg/亩调酸。',
+      '测土配方补施钾肥 5–8 kg/亩。若检测土壤 pH < 5.5，下次整地前增施生石灰 40 kg/亩调酸。',
       '增施腐熟有机肥与硅肥，系统提升稻株细胞壁木质化与抗逆能力。',
     ],
     yieldLossPct: '8.5% ～ 15.0%',
@@ -469,14 +468,14 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
   const riskLevel: RiskLevel = params.pest === 'healthy' ? 'low' : riskLevelOf(compositeRisk);
 
   const primaryName = params.pest === 'healthy' ? '健康水稻（未见显著病害）' : PEST_META[params.pest].name;
-  const primaryLatin = params.pest === 'healthy' ? 'Oryza sativa · Healthy' : PEST_META[params.pest].latin;
+  const primaryLatin = params.pest === 'healthy' ? 'Oryza sativa Healthy' : PEST_META[params.pest].latin;
   const pack = getPack(params.pest);
   const topConf =
     params.boxes.length > 0
       ? Math.max(...params.boxes.map((b) => b.confidence))
       : 0.984;
   const totalArea = params.boxes.reduce((s, b) => s + b.lesionAreaPct, 0);
-  const imageUrl = params.imageUrl ?? getDemoImageForPest(params.pest, 0);
+  const imageUrl = params.imageUrl;
 
   const now = new Date();
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
@@ -597,10 +596,10 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
 
   const actionTimeline: ActionDayItem[] = [
     {
-      day: 'D+0（今日立即执行）',
+      day: '当天',
       phase: '应急封控期',
       title: params.pest === 'healthy' ? '建立健康基线档案与常规巡检' : `完成首轮精准施药与发病中心隔离`,
-      owner: `${plot.manager} · 植保飞防队`,
+      owner: `${plot.manager} 植保飞防队`,
       actions:
         params.pest === 'healthy'
           ? ['同步健康样本至本季田间基线库', '按需安排叶面磷酸二氢钾营养保健']
@@ -612,7 +611,7 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
       metricTarget: '施药覆盖率 ≥ 95%，药后 4 小时内无强降雨冲刷',
     },
     {
-      day: 'D+1（24 小时）',
+      day: '24 小时后',
       phase: '微气候调控期',
       title: '停氮露田与田间湿度压降核查',
       owner: `${plot.manager}`,
@@ -623,7 +622,7 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
       metricTarget: '田间表层无积水，冠层湿度下降 ≥ 6%',
     },
     {
-      day: 'D+3（72 小时）',
+      day: '第 3 天',
       phase: '初效复拍期',
       title: '同机位 YOLO 复拍与新生病斑评估',
       owner: `RK3588 边缘节点 + ${plot.manager}`,
@@ -634,10 +633,10 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
       metricTarget: '新增急性型病斑数 = 0，视觉风险分环比下降 ≥ 15 分',
     },
     {
-      day: 'D+7（第 7 天）',
+      day: '第 7 天',
       phase: '轮换巩固期',
       title: pack.prescriptions[1] ? `执行第 2 轮轮换药剂（${pack.prescriptions[1].agentName}）` : '巩固性冠层长势复核',
-      owner: `植保技术员 · ${plot.manager}`,
+      owner: `植保技术员 ${plot.manager}`,
       actions: pack.prescriptions[1]
         ? [
             `按抗药性管理方案切换「${pack.prescriptions[1].agentName}」巩固防效`,
@@ -647,7 +646,7 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
       metricTarget: '综合防治防效 ≥ 88%，病情指数稳定下降',
     },
     {
-      day: 'D+14（第 14 天）',
+      day: '第 14 天',
       phase: '闭环归档期',
       title: '防效验收与病例库知识沉淀',
       owner: '农场技术总监 + 稻影知微平台',
@@ -667,7 +666,7 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
     {
       code: 'KB-2026-01',
       title: `《${primaryName}田间诊断与综合绿色防控技术规程》`,
-      source: '全国农业技术推广服务中心 · 水稻植保知识库',
+      source: '全国农业技术推广服务中心 水稻植保知识库',
       relevance: '96.4%',
     },
     {
@@ -678,8 +677,8 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
     },
     ...relatedCases.map((c) => ({
       code: c.id,
-      title: `历史验证病例 · ${plotById(c.plotId).name}（${c.outcome}）`,
-      source: `病例参考（${c.treatment}）`,
+      title: `历史验证病例 ${plotById(c.plotId).name}（${c.outcome}）`,
+      source: `病例处置记录：${c.treatment}`,
       relevance: `${Math.round(c.confidence * 100)}%`,
     })),
   ];
@@ -688,20 +687,20 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
     {
       id: 'ch-pathology',
       index: '01',
-      title: '多模态视觉征象与深度病理鉴别分析',
+      title: '叶片症状与病害鉴别',
       subtitle: 'Visual Morphology & Differential Pathology Matrix',
       lead: `基于离线多 Agent 视觉解构与植保病理图谱交叉验证，本章节系统剖析「${plot.name}」采集样本的病斑形态学特征、侵染进展阶段及相似病害排他依据。`,
       paragraphs: [
-        `【形态学微观解析】${pack.morphology}`,
-        `【空间分布与危害量化】本次解析共锁定 ${params.boxes.length} 处关键感兴趣区域（ROI），最高单目标模型置信度达到 ${(topConf * 100).toFixed(1)}%，累计估算病斑面积占有效叶片视场约 ${totalArea.toFixed(1)}%。结合「${plot.variety}」当前处于「${plot.stage}」的生理敏感特征，若病斑进一步向倒二叶与剑叶扩散，将直接削减灌浆期光合产能约 18%–25%。`,
-        `【多维排他性鉴别】在大田复杂光照、露水反光及营养胁迫共存的真实场景下，单一视觉分类容易在早期出现混淆。鉴别诊断官已从病斑几何边缘、叶脉受限规律、菌脓/霉层产物及微气候匹配度四个维度完成排他校验，详见下方鉴别诊断矩阵。`,
+        `${pack.morphology}`,
+        `图中标出了 ${params.boxes.length} 处需要查看的区域，最高单目标模型置信度达到 ${(topConf * 100).toFixed(1)}%，累计估算病斑面积占有效叶片视场约 ${totalArea.toFixed(1)}%。结合「${plot.variety}」当前处于「${plot.stage}」的生理敏感特征，若病斑进一步向倒二叶与剑叶扩散，将直接削减灌浆期光合产能约 18%–25%。`,
+        `在大田复杂光照、露水反光及营养胁迫共存的真实场景下，单一视觉分类容易在早期出现混淆。鉴别诊断官已从病斑几何边缘、叶脉受限规律、菌脓/霉层产物及微气候匹配度四个维度完成排他校验，详见下方鉴别诊断矩阵。`,
       ],
       callout: {
         tone: params.pest === 'healthy' ? 'emerald' : 'critical',
         title:
           params.pest === 'healthy'
             ? '病理结论：样本健康，无需化学农药干预'
-            : `核心确诊：${primaryName}（${primaryLatin}）· 综合风险 ${compositeRisk} 分`,
+            : `核心确诊：${primaryName}，综合风险 ${compositeRisk} 分`,
         body:
           params.pest === 'healthy'
             ? '全视场未发现真菌孢子层、细菌菌脓或虫害咬食痕迹，建议继续维持绿色生态巡检节律。'
@@ -714,65 +713,65 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
     {
       id: 'ch-microclimate',
       index: '02',
-      title: '田间微气候耦合与流行蔓延风险推演',
+      title: '田间环境与病害风险',
       subtitle: 'Microclimate Coupling & Epidemic Trajectory',
       lead: `结合「${plot.name}」近 7 日边缘气象站、土壤墒情仪与历史风险序列，量化剖析当前环境因子对病害流行速度的放大系数。`,
       paragraphs: [
-        `【致病流行机理】${pack.epidemiology}`,
-        `【7 日演变趋势研判】近 7 天监测序列显示，该地块综合风险分由初期波动基线持续抬升至当前 ${compositeRisk} 分（趋势分量 ${trendRisk} 分）。结合当前气温 ${env.temperature.toFixed(1)}℃、实时相对湿度 ${env.humidity.toFixed(1)}%${
+        `${pack.epidemiology}`,
+        `近 7 天监测序列显示，该地块综合风险分由初期波动基线持续抬升至当前 ${compositeRisk} 分，其中趋势风险为 ${trendRisk} 分。结合当前气温 ${env.temperature.toFixed(1)}℃、实时相对湿度 ${env.humidity.toFixed(1)}%${
           env.humidity >= 85
             ? ' 的持续高湿耦合条件'
             : ' 及株丛冠层夜间高湿结露窗口'
-        }，若未来 72 小时未采取干预，病害扩散速率将显著抬升，周边相邻地块（东区 2 号田、东区 3 号田）的跨田传染概率将提升至 68% 以上。`,
+        }，若未来 72 小时未采取干预，病害扩散速率将显著抬升，相邻的东区 2 号田和东区 3 号田的跨田传染概率将提升至 68% 以上。`,
       ],
       envMetrics,
     },
     {
       id: 'ch-agents',
       index: '03',
-      title: '四专家多轮会诊推理实录（可解释审计链）',
+      title: '专家会诊记录',
       subtitle: 'Multi-Agent Deliberation & Evidence Audit Trail',
-      lead: '在离线深度解析模式下，系统调度「病虫害证据官 → 鉴别诊断官 → 植保专家 → 田间管理官」完成两轮结构化对抗推理与共识收敛，所有结论均可溯源审计。',
+      lead: '以下记录两轮会诊中各方提出的依据、异议和防治建议。',
       paragraphs: [
-        '与在线 YOLO 引擎追求毫秒级（<40ms）单帧目标定位不同，离线 Agent 后台引擎通过引入矛盾点质询机制（Adversarial Verification）与领域知识库 RAG 检索，重点解决田间复杂混合发生、抗药性规避与经济阈值测算等长程决策问题。以下为本次后台任务的完整专家推理链路：',
+        '会诊重点是区分可能同时发生的病虫害，核对田间管理记录，并判断是否需要采取防治措施。',
       ],
       agentTurns,
     },
     {
       id: 'ch-prescription',
       index: '04',
-      title: '分阶段精准植保处方与抗药性轮换矩阵',
+      title: '分期防治与轮换用药',
       subtitle: 'Precision Agrochemical Prescription & Rotation Plan',
-      lead: `针对 ${plot.name}（种植面积 ${plot.areaMu} 亩，品种 ${plot.variety}）制定兼具速效遏制、持效保护与绿色低残留标准的分阶段处方表。`,
+      lead: `针对 ${plot.name}种植的${plot.variety}制定分阶段防治安排，覆盖 ${plot.areaMu} 亩。`,
       paragraphs: [
-        '【科学施药作业规范】配药务必严格执行“二次稀释法”：先用少量清水将可湿性粉剂或悬浮剂调成母液，再倒入药箱补足水量搅匀；若采用植保无人机飞防，建议添加 0.1% 有机硅或植物油型飞防助剂防飘移蒸发，飞行高度保持冠层上方 2.0–2.5 m，作业风速控制在 3 级以下。',
-        '【生态与安全红线】严禁在鱼虾蟹共作稻田使用对水生生物高毒药剂；严禁随意加大推荐剂量以免在孕穗/抽穗敏感期诱发药害；务必遵守表内标明的安全间隔期（PHI）并妥善回收农药包装废弃物。',
+        '配药务必严格执行“二次稀释法”：先用少量清水将可湿性粉剂或悬浮剂调成母液，再倒入药箱补足水量搅匀。若采用植保无人机飞防，建议添加 0.1% 有机硅或植物油型飞防助剂防飘移蒸发，飞行高度保持冠层上方 2.0–2.5 m，作业风速控制在 3 级以下。',
+        '严禁在鱼虾蟹共作稻田使用对水生生物高毒药剂。严禁随意加大推荐剂量以免在孕穗/抽穗敏感期诱发药害。务必遵守表内标明的安全间隔期（PHI）并妥善回收农药包装废弃物。',
       ],
       callout: {
         tone: 'amber',
         title: `本块 ${plot.areaMu} 亩总用药备料提示`,
-        body: `按首轮处方「${pack.prescriptions[0].agentName}」及亩用量「${pack.prescriptions[0].dosagePerMu}」测算，全块 ${plot.areaMu} 亩作业建议按 1.05 安全系数统一配药，并预留发病中心 5 米缓冲带补喷余量；若施药后 4 小时内遭遇中到大雨须评估减量补喷。`,
+        body: `按首轮处方「${pack.prescriptions[0].agentName}」及亩用量「${pack.prescriptions[0].dosagePerMu}」测算，全块 ${plot.areaMu} 亩作业建议按 1.05 安全系数统一配药，并预留发病中心 5 米缓冲带补喷余量。若施药后 4 小时内遭遇中到大雨须评估减量补喷。`,
       },
       prescriptionTable: pack.prescriptions,
     },
     {
       id: 'ch-schedule',
       index: '05',
-      title: '水肥微气候调控与 14 天闭环复查计划',
+      title: '水肥管理与两周复查安排',
       subtitle: 'Agronomic Management & 14-Day Closed-Loop Protocol',
-      lead: '三分靠药、七分靠管。本章节提供水肥调控细则与覆盖 D+0 至 D+14 的标准化田间执行清单，确保防治效果可量化验证。',
-      paragraphs: pack.waterFert.map((item, idx) => `【农艺调控要点 ${idx + 1}】${item}`),
+      lead: '下表列出今后两周的水肥管理和复查安排。',
+      paragraphs: pack.waterFert,
       actionTimeline,
     },
     {
       id: 'ch-references',
       index: '06',
-      title: '知识库溯源、相似历史病例与产出效益评估',
+      title: '参考资料、历史病例与收益估算',
       subtitle: 'Knowledge Provenance, Historical Cases & ROI Assessment',
-      lead: '本报告所有诊疗标准均锚定权威水稻植保技术规程与本基地已验证历史病例，同时量化本次精准决策的减损保产价值。',
+      lead: '本节列出参考规程和基地的历史病例，并说明减产损失的估算依据。',
       paragraphs: [
-        `【减损保产经济测算】以 ${plot.name}（${plot.areaMu} 亩，常规预期亩产 640 kg，稻谷市场均价 ¥2.80/kg）为基准，若按本长文档方案在黄金窗口内完成闭环干预，预计可有效避免 ${pack.yieldLossPct} 的潜在减产风险，挽回优质稻谷约 ${pack.savedTons}，折合直接经济价值 ${pack.economicSaved}，投入产出比（ROI）高达 1 : 9.4。`,
-        '【在线-离线双引擎协同说明】本报告已自动写入本地离线知识快照；当边缘终端重新恢复高速在线连接后，诊断结论与复查计划将自动同步至 RK3588 边缘预警规则与移动端巡田看板。',
+        `${plot.name}共 ${plot.areaMu} 亩。按预期亩产 640 kg、稻谷均价每千克 2.80 元估算，若按本长文档方案在黄金窗口内完成闭环干预，预计可有效避免 ${pack.yieldLossPct} 的潜在减产风险，挽回优质稻谷约 ${pack.savedTons}，折合直接经济价值 ${pack.economicSaved}，预计投入产出比为 1 : 9.4。`,
+        '本报告已自动写入本地离线知识快照。当边缘终端重新恢复高速在线连接后，诊断结论与复查计划将自动同步至 RK3588 边缘预警规则与移动端巡田看板。',
       ],
       citations,
     },
@@ -794,12 +793,12 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
 
   return {
     reportNo,
-    title: `${plot.name} · 水稻${primaryName}深度病理诊断与 14 天精准植保决策报告`,
-    subtitle: `离线多 Agent 后台深度解析长文档 · ${plot.variety}（${plot.stage} · ${plot.areaMu} 亩）`,
+    title: `${plot.name} 水稻${primaryName}深度病理诊断与 14 天精准植保决策报告`,
+    subtitle: `离线多 Agent 后台深度解析长文档 ${plot.variety}（${plot.stage} ${plot.areaMu} 亩）`,
     generatedAt: now.toLocaleString('zh-CN', { hour12: false }),
     wordCount: totalChars,
     readingMinutes: Math.max(5, Math.round(totalChars / 420)),
-    engineLabel: params.engineLabel ?? '离线多 Agent 深度解析引擎 · 4 专家 2 轮对抗收敛',
+    engineLabel: params.engineLabel ?? '离线会诊',
     plot,
     primaryPest: params.pest,
     primaryName,
@@ -817,8 +816,8 @@ export function generateLongAgentReport(params: GenerateReportParams): LongAgent
       verdict:
         params.pest === 'healthy'
           ? '综合视觉与环境多维研判为「健康稻株」，无需化学用药，建议维持常规生态巡检。'
-          : `四专家会诊一致确诊为「${primaryName}（${primaryLatin}）」，综合风险 ${compositeRisk} 分，建议于 24–48 小时黄金窗口内启动精准药肥协同封控。`,
-      urgencyWindow: params.pest === 'healthy' ? '常规巡检（5 天/次）' : '黄金处置窗口 ≤ 24–48 小时',
+          : `会诊结论为${primaryName}，综合风险 ${compositeRisk} 分，建议于 24–48 小时黄金窗口内启动精准药肥协同封控。`,
+      urgencyWindow: params.pest === 'healthy' ? '每 5 天巡检一次' : '黄金处置窗口 ≤ 24–48 小时',
       estimatedYieldProtection: pack.yieldLossPct,
       economicValueSaved: pack.economicSaved,
       keyHighlights: [
@@ -840,11 +839,11 @@ export function reportToMarkdown(report: LongAgentReport): string {
       `# ${report.title}`,
       '',
       `> **报告编号**：${report.reportNo}  `,
-      `> **推理引擎**：${ds.provider}（\`${ds.model}\` · 耗时 ${(ds.elapsedMs / 1000).toFixed(1)}s · ${ds.totalTokens} tokens）  `,
-      `> **地块档案**：${report.plot.name}（${report.plot.variety} · ${report.plot.stage} · ${report.plot.areaMu} 亩）  `,
+      `> **推理引擎**：${ds.provider}（\`${ds.model}\` 耗时 ${(ds.elapsedMs / 1000).toFixed(1)}s ${ds.totalTokens} tokens）  `,
+      `> **地块档案**：${report.plot.name}，${report.plot.variety}，${report.plot.stage}，${report.plot.areaMu} 亩  `,
       '',
       ...(ds.reasoningContent
-        ? ['## DeepSeek-R1 深度思考链（Chain of Thought）', '', '```text', ds.reasoningContent, '```', '']
+        ? ['## DeepSeek-R1 推理记录', '', '```text', ds.reasoningContent, '```', '']
         : []),
       '---',
       '',
@@ -862,18 +861,18 @@ export function reportToMarkdown(report: LongAgentReport): string {
     `> **报告编号**：${report.reportNo}  `,
     `> **生成引擎**：${report.engineLabel}  `,
     `> **生成时间**：${report.generatedAt}  `,
-    `> **地块档案**：${report.plot.name}（${report.plot.id} · ${report.plot.variety} · ${report.plot.stage} · ${report.plot.areaMu} 亩 · 责任人 ${report.plot.manager}）  `,
-    `> **诊断结论**：${report.primaryName}（${report.primaryLatin}） | 置信度 ${(report.confidence * 100).toFixed(1)}% | 综合风险 ${report.compositeRisk} 分`,
+    `> **地块档案**：${report.plot.name}，编号 ${report.plot.id}，${report.plot.variety}，${report.plot.stage}，${report.plot.areaMu} 亩，责任人${report.plot.manager}  `,
+    `> **诊断结论**：${report.primaryName}，学名 ${report.primaryLatin}，置信度 ${(report.confidence * 100).toFixed(1)}%，综合风险 ${report.compositeRisk} 分`,
     '',
     '---',
     '',
-    '## 执行摘要（Executive Summary）',
+    '## 诊断摘要',
     '',
     report.executiveSummary.verdict,
     '',
     ...report.executiveSummary.keyHighlights.map((h) => `- ${h}`),
     '',
-    `**预计减损幅度**：${report.executiveSummary.estimatedYieldProtection} | **预估保产价值**：${report.executiveSummary.economicValueSaved}`,
+    `**预计减损幅度**：${report.executiveSummary.estimatedYieldProtection}。**预估保产价值**：${report.executiveSummary.economicValueSaved}`,
     '',
   ];
 
@@ -911,7 +910,7 @@ export function reportToMarkdown(report: LongAgentReport): string {
     }
     if (ch.actionTimeline) {
       for (const d of ch.actionTimeline) {
-        lines.push(`### ${d.day} · ${d.title}（${d.owner}）`);
+        lines.push(`### ${d.day} ${d.title}（${d.owner}）`);
         for (const a of d.actions) lines.push(`- ${a}`);
         lines.push(`- **验收目标**：${d.metricTarget}`, '');
       }
@@ -925,7 +924,7 @@ export function reportToMarkdown(report: LongAgentReport): string {
     }
   }
 
-  lines.push('---', '', '*由 稻影知微 RiceGuard · 离线多 Agent 后台深度解析引擎自动编排输出*');
+  lines.push('---', '', '*由 稻影知微 RiceGuard 离线多 Agent 后台深度解析引擎自动编排输出*');
   return lines.join('\n');
 }
 
@@ -950,7 +949,7 @@ export function printReportAsPdf(report: LongAgentReport) {
       (ch) => `
       <section style="margin-bottom:28px;page-break-inside:avoid;">
         <h2 style="font-size:17px;color:#0F291E;border-bottom:2px solid #0F7A52;padding-bottom:6px;margin:20px 0 10px;">
-          ${ch.index} · ${ch.title}
+          ${ch.index} ${ch.title}
         </h2>
         <p style="color:#4B5B53;font-style:italic;margin:0 0 10px;font-size:13px;">${ch.lead}</p>
         ${ch.paragraphs.map((p) => `<p style="line-height:1.85;font-size:13.5px;color:#1F2924;margin:0 0 10px;">${p}</p>`).join('')}
@@ -989,17 +988,19 @@ export function printReportAsPdf(report: LongAgentReport) {
       <head>
         <meta charset="utf-8" />
         <title>${report.title}</title>
+        <link rel="stylesheet" href="/fonts/field-type.css">
         <style>
-          body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #1A2420; margin: 36px 48px; }
+          body { font-family: var(--reading-type); font-weight: 500; color: #1A2420; margin: 36px 48px; }
+          h1, h2, h3, th, b, strong { font-family: var(--field-type); }
           @media print { body { margin: 16mm; } }
         </style>
       </head>
       <body>
         <div style="border-bottom:3px solid #0F291E;padding-bottom:16px;margin-bottom:24px;">
-          <div style="font-size:11px;letter-spacing:2px;color:#0F7A52;font-weight:700;">稻影知微 RICEGUARD · 离线多 AGENT 深度诊断长报告</div>
+          <div style="font-size:15px;letter-spacing:1px;color:#0F7A52;font-weight:700;">稻影知微</div>
           <h1 style="font-size:22px;margin:8px 0 6px;color:#0F291E;">${report.title}</h1>
-          <div style="font-size:12px;color:#5A6B63;">
-            报告编号：${report.reportNo} ｜ 生成时间：${report.generatedAt} ｜ 全文约 ${report.wordCount} 字 ｜ 综合风险：${report.compositeRisk} 分
+          <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#294335;">
+            <span>编号 ${report.reportNo}</span><span>${report.generatedAt}</span><span>${report.wordCount} 字</span><span>综合风险 ${report.compositeRisk} 分</span>
           </div>
         </div>
         <div style="background:#F3F8F5;border-left:4px solid #0F7A52;padding:14px 16px;margin-bottom:24px;border-radius:4px;">
@@ -1007,7 +1008,7 @@ export function printReportAsPdf(report: LongAgentReport) {
           <div style="font-size:13px;line-height:1.8;">${report.executiveSummary.verdict}</div>
         </div>
         ${chaptersHtml}
-        <script>window.onload = function(){ window.print(); };</script>
+        <script>window.onload = function(){ document.fonts.ready.then(function(){ window.print(); }); };</script>
       </body>
     </html>
   `);

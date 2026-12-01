@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -119,7 +119,7 @@ export default function RiskWarningPage() {
   if (!records.length && loading) {
     return (
       <div>
-        <PageHeader title="风险预警" subtitle="加载中..." />
+        <PageHeader title="风险预警" />
         <Card size="small" style={{ marginTop: 12 }}>
           <Skeleton active paragraph={{ rows: 8 }} />
         </Card>
@@ -133,9 +133,9 @@ export default function RiskWarningPage() {
     <div>
       <PageHeader
         title="风险预警"
-        subtitle="综合风险 = 视觉 45% + 环境 35% + 趋势 20% · 分级：低 <35 · 中 35~54 · 高 55~74 · 严重 ≥75"
         extra={
           <Space>
+            <details className="risk-guide"><summary>分级标准</summary><p>综合风险由视觉、环境和趋势三项加权计算，权重依次为 45%、35% 和 20%。低于 35 分为低风险，35 至 54 分为中风险，55 至 74 分为高风险，75 分及以上为严重风险。</p></details>
             <Button icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>
           </Space>
         }
@@ -145,39 +145,39 @@ export default function RiskWarningPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card size="small" styles={{ body: { padding: 14 } }}>
             <Statistic
-              title={<span style={{ fontSize: 12, color: '#64707C' }}>严重风险预警</span>}
+              title={<span style={{ fontSize: 14, color: '#294335' }}>严重风险预警</span>}
               value={counts.critical}
               suffix="起"
               valueStyle={{ color: RISK_LEVEL_META.critical.color, fontSize: 24 }}
               prefix={<ThunderboltOutlined style={{ fontSize: 16 }} />}
             />
-            <div style={{ fontSize: 11, color: '#8B96A0', marginTop: 4 }}>需立即组织防治作业</div>
+            <div style={{ fontSize: 14, color: '#294335', marginTop: 4 }}>需立即组织防治作业</div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card size="small" styles={{ body: { padding: 14 } }}>
             <Statistic
-              title={<span style={{ fontSize: 12, color: '#64707C' }}>高风险预警</span>}
+              title={<span style={{ fontSize: 14, color: '#294335' }}>高风险预警</span>}
               value={counts.high}
               suffix="起"
               valueStyle={{ color: RISK_LEVEL_META.high.color, fontSize: 24 }}
             />
-            <div style={{ fontSize: 11, color: '#8B96A0', marginTop: 4 }}>48 小时内完成处置</div>
+            <div style={{ fontSize: 14, color: '#294335', marginTop: 4 }}>48 小时内完成处置</div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card size="small" styles={{ body: { padding: 14 } }}>
             <Statistic
-              title={<span style={{ fontSize: 12, color: '#64707C' }}>待处理 / 处置中</span>}
+              title={<span style={{ fontSize: 14, color: '#294335' }}>待处理 / 处置中</span>}
               value={`${counts.pending} / ${counts.processing}`}
               valueStyle={{ fontSize: 24 }}
             />
-            <div style={{ fontSize: 11, color: '#8B96A0', marginTop: 4 }}>已解除 {counts.resolved} 起</div>
+            <div style={{ fontSize: 14, color: '#294335', marginTop: 4 }}>已解除 {counts.resolved} 起</div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card size="small" styles={{ body: { padding: 14 } }}>
-            <div style={{ fontSize: 12, color: '#64707C', marginBottom: 8 }}>预警等级说明</div>
+            <div style={{ fontSize: 14, color: '#294335', marginBottom: 8 }}>预警等级说明</div>
             {riskLegendNote()}
           </Card>
         </Col>
@@ -220,6 +220,9 @@ export default function RiskWarningPage() {
             }
           >
             <Table
+              className="warning-records"
+              tableLayout="fixed"
+              scroll={{ x: 946 }}
               size="small"
               rowKey="id"
               pagination={{ pageSize: 10, size: 'small' }}
@@ -229,31 +232,31 @@ export default function RiskWarningPage() {
                 style: { cursor: 'pointer', background: r.id === active?.id ? '#F3F9F5' : undefined },
               })}
               columns={[
-                { title: '预警号', dataIndex: 'id', width: 84 },
+                { title: '预警号', dataIndex: 'id', width: 76 },
                 {
                   title: '时间',
                   dataIndex: 'time',
-                  width: 130,
-                  render: (t: string) => <span className="num" style={{ fontSize: 12 }}>{fmtFullTime(t).slice(5)}</span>,
+                  width: 118,
+                  render: (t: string) => <span className="num" style={{ fontSize: 14 }}>{fmtFullTime(t).slice(5)}</span>,
                 },
                 {
                   title: '地块',
                   dataIndex: 'plotId',
-                  width: 130,
+                  width: 104,
                   render: (p: string) => plotById(p).name,
                 },
-                { title: '对象', dataIndex: 'pest', width: 110, render: (p: WarningRecord['pest']) => <PestTag pest={p} size="small" /> },
+                { title: '对象', dataIndex: 'pest', width: 148, render: (p: WarningRecord['pest']) => <PestTag pest={p} size="small" /> },
                 {
                   title: '等级',
                   dataIndex: 'level',
-                  width: 130,
+                  width: 150,
                   render: (l: WarningRecord['level'], r: WarningRecord) => <RiskTag level={l} score={r.compositeRisk} />,
                 },
                 {
                   title: '风险构成',
-                  width: 180,
+                  width: 146,
                   render: (_, r: WarningRecord) => (
-                    <span className="num" style={{ fontSize: 11, color: '#8B96A0' }}>
+                    <span className="num" style={{ fontSize: 14, color: '#294335' }}>
                       视{r.visualRisk} / 环{r.envRisk} / 势{r.trendRisk}
                     </span>
                   ),
@@ -265,7 +268,7 @@ export default function RiskWarningPage() {
                   render: (s: WarningRecord['status']) => (
                     <span
                       style={{
-                        fontSize: 12,
+                        fontSize: 14,
                         color:
                           s === 'pending'
                             ? '#B9452F'
@@ -290,7 +293,7 @@ export default function RiskWarningPage() {
                 },
                 {
                   title: '操作',
-                  width: 140,
+                  width: 114,
                   render: (_, r: WarningRecord) => (
                     <Space size={4}>
                       {r.status === 'pending' && (
@@ -315,14 +318,15 @@ export default function RiskWarningPage() {
           {active ? (
             <Card
               size="small"
-              title={`预警详情 · ${active.id}`}
+              title={`预警详情 ${active.id}`}
             >
+              <Link className="warning-walk-link" to={'/map?plot=' + encodeURIComponent(active.plotId) + '&view=walk'}>到田间查看</Link>
               <Descriptions size="small" column={1} style={{ marginBottom: 8 }}>
                 <Descriptions.Item label="预警对象">
                   <PestTag pest={active.pest} /> <RiskTag level={active.level} score={active.compositeRisk} />
                 </Descriptions.Item>
                 <Descriptions.Item label="发生地块">
-                  {plotById(active.plotId).name}（管理员 {plotById(active.plotId).manager}）
+                  {plotById(active.plotId).name}，管理员 {plotById(active.plotId).manager}
                 </Descriptions.Item>
                 <Descriptions.Item label="触发时间">{fmtFullTime(active.time)}</Descriptions.Item>
                 <Descriptions.Item label="触发规则">
@@ -337,7 +341,7 @@ export default function RiskWarningPage() {
                   { label: '趋势风险', v: active.trendRisk, color: '#7C93AB' },
                 ].map((x) => (
                   <div key={x.label} style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, color: '#8B96A0' }}>{x.label}</div>
+                    <div style={{ fontSize: 14, color: '#294335' }}>{x.label}</div>
                     <Progress
                       percent={x.v}
                       size="small"
@@ -358,7 +362,7 @@ export default function RiskWarningPage() {
                     children: (
                       <ul style={{ margin: 0, paddingLeft: 18 }}>
                         {active.advice.map((a, i) => (
-                          <li key={i} style={{ fontSize: 12.5, color: '#3D474F', lineHeight: 1.9 }}>
+                          <li key={i} style={{ fontSize: 14, color: '#3D474F', lineHeight: 1.9 }}>
                             {a}
                           </li>
                         ))}
@@ -405,12 +409,12 @@ export default function RiskWarningPage() {
       {active && (
         <Row gutter={[12, 12]} style={{ marginTop: 12 }}>
           <Col xs={24} lg={12}>
-            <Card size="small" title={`${plotById(active.plotId).name} · 近 7 天综合风险趋势`}>
+            <Card size="small" title={`${plotById(active.plotId).name} 近 7 天综合风险趋势`}>
               <RiskTrendChart data={timelineData} range="7d" height={250} />
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card size="small" title={`${plotById(active.plotId).name} · 近 7 天病害面积变化`}>
+            <Card size="small" title={`${plotById(active.plotId).name} 近 7 天病害面积变化`}>
               <LesionAreaChart data={areaData} range="7d" height={250} />
             </Card>
           </Col>

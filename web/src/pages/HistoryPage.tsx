@@ -38,7 +38,6 @@ export default function HistoryPage() {
     <div>
       <PageHeader
         title="历史记录"
-        subtitle="查看巡检记录、识别结果与病斑信息"
         extra={
           <Button icon={<DownloadOutlined />}>导出 CSV</Button>
         }
@@ -80,8 +79,8 @@ export default function HistoryPage() {
               </Space>
             }
           >
-            <div style={{ fontSize: 12, color: '#64707C', marginBottom: 10 }}>
-              共 <b className="num">{filtered.length}</b> 条检测记录 · 检出目标合计 <b className="num">{stats.boxCount}</b> 处 ·
+            <div style={{ fontSize: 14, color: '#294335', marginBottom: 10 }}>
+              共 <b className="num">{filtered.length}</b> 条检测记录，共检出 <b className="num">{stats.boxCount}</b> 处。
               主要对象：
               {Array.from(stats.byPest.entries())
                 .sort((a, b) => b[1] - a[1])
@@ -90,6 +89,7 @@ export default function HistoryPage() {
                 .join('、')}
             </div>
             <Table
+              scroll={{ x: 720 }}
               size="small"
               rowKey="id"
               dataSource={filtered}
@@ -104,7 +104,7 @@ export default function HistoryPage() {
                   title: '时间',
                   dataIndex: 'time',
                   width: 140,
-                  render: (t: string) => <span className="num" style={{ fontSize: 12 }}>{fmtFullTime(t).slice(5)}</span>,
+                  render: (t: string) => <span className="num" style={{ fontSize: 14 }}>{fmtFullTime(t).slice(5)}</span>,
                 },
                 {
                   title: '地块',
@@ -117,7 +117,7 @@ export default function HistoryPage() {
                   title: '来源',
                   dataIndex: 'source',
                   width: 90,
-                  render: (s: DetectionRecord['source']) => <Tag style={{ fontSize: 11 }}>{SOURCE_LABEL[s]}</Tag>,
+                  render: (s: DetectionRecord['source']) => <Tag style={{ fontSize: 14 }}>{SOURCE_LABEL[s]}</Tag>,
                 },
                 {
                   title: '检出',
@@ -125,13 +125,13 @@ export default function HistoryPage() {
                   width: 170,
                   render: (b: DetectionRecord['boxes']) =>
                     b.length === 0 ? (
-                      <span style={{ color: '#8B96A0', fontSize: 12 }}>无目标</span>
+                      <span style={{ color: '#294335', fontSize: 14 }}>无目标</span>
                     ) : (
                       <Space size={4} wrap>
                         {b.slice(0, 2).map((x) => (
                           <PestTag key={x.id} pest={x.pest} size="small" />
                         ))}
-                        {b.length > 2 && <span style={{ fontSize: 11, color: '#8B96A0' }}>+{b.length - 2}</span>}
+                        {b.length > 2 && <span style={{ fontSize: 14, color: '#294335' }}>+{b.length - 2}</span>}
                       </Space>
                     ),
                 },
@@ -154,7 +154,7 @@ export default function HistoryPage() {
                   dataIndex: 'handled',
                   width: 88,
                   render: (h: boolean) =>
-                    h ? <Tag color="green" style={{ fontSize: 11 }}>已处置</Tag> : <Tag color="orange" style={{ fontSize: 11 }}>待跟进</Tag>,
+                    h ? <Tag color="green" style={{ fontSize: 14 }}>已处置</Tag> : <Tag color="orange" style={{ fontSize: 14 }}>待跟进</Tag>,
                 },
               ]}
             />
@@ -182,7 +182,7 @@ export default function HistoryPage() {
       >
         {active && (
           <div>
-            <FrameAnalysis boxes={active.boxes} seed={active.imageSeed} height={300} label={active.cameraId} />
+            <FrameAnalysis boxes={active.boxes} imageUrl={active.imageUrl} modeTag="巡检样本" height={300} label={active.cameraId} />
             <Descriptions size="small" column={1} bordered style={{ marginTop: 14 }} labelStyle={{ width: 90 }}>
               <Descriptions.Item label="拍摄时间">{fmtFullTime(active.time)}</Descriptions.Item>
               <Descriptions.Item label="地块">{plotById(active.plotId).name}（{active.plotId}）</Descriptions.Item>
@@ -191,7 +191,7 @@ export default function HistoryPage() {
               <Descriptions.Item label="推理耗时">{active.inferenceMs} ms</Descriptions.Item>
               <Descriptions.Item label="视觉风险分">{active.visualRisk}</Descriptions.Item>
             </Descriptions>
-            <Card size="small" title="检测框明细" style={{ marginTop: 12 }}>
+            <Card size="small" title="样本记录" style={{ marginTop: 12 }}>
               <Table
                 size="small"
                 rowKey="id"

@@ -4,6 +4,7 @@ import json
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
+from threading import Lock
 from typing import Any, Iterator
 from uuid import uuid4
 
@@ -50,20 +51,35 @@ class DiagnosisPipeline:
         self.qwen_caption_provider = self._build_qwen_caption_provider(settings)
         self.image_diagnoser = self._build_image_diagnoser(settings)
         self.classifier = self._build_classifier(settings)
-        llm_client = build_llm_client(settings)
-        agent_model_routing = build_agent_model_routing(settings)
-        self.orchestrator = MultiAgentOrchestrator(
-            llm_client=llm_client,
-            agent_model_routing=agent_model_routing,
-            max_retries=settings.max_expert_retries,
-            timeout=settings.request_timeout,
-            strict_real_output=settings.strict_real_output,
-            max_parallel_agents_per_layer=settings.max_parallel_agents_per_layer,
-            max_concurrency_per_route=settings.max_concurrency_per_route,
-            structured_max_new_tokens=settings.local_llm_structured_max_new_tokens,
-            report_max_new_tokens=settings.local_llm_report_max_new_tokens,
-        )
+        self._orchestrator: MultiAgentOrchestrator | None = None
+        self._orchestrator_lock = Lock()
         self._migrate_legacy_cases_if_needed()
+
+    @property
+    def orchestrator(self) -> MultiAgentOrchestrator:
+        # Image-only inference and archive reads do not need an LLM provider.
+        with self._orchestrator_lock:
+            if self._orchestrator is None:
+                settings = self.settings
+                try:
+                    llm_client = build_llm_client(settings)
+                except RuntimeError as err:
+                    raise RealOutputRequiredError(
+                        stage="consult_configuration", agent_name="system",
+                        provider=settings.multiagent_llm, model="", reason=str(err),
+                    ) from err
+                self._orchestrator = MultiAgentOrchestrator(
+                    llm_client=llm_client,
+                    agent_model_routing=build_agent_model_routing(settings),
+                    max_retries=settings.max_expert_retries,
+                    timeout=settings.request_timeout,
+                    strict_real_output=settings.strict_real_output,
+                    max_parallel_agents_per_layer=settings.max_parallel_agents_per_layer,
+                    max_concurrency_per_route=settings.max_concurrency_per_route,
+                    structured_max_new_tokens=settings.local_llm_structured_max_new_tokens,
+                    report_max_new_tokens=settings.local_llm_report_max_new_tokens,
+                )
+            return self._orchestrator
 
     def run(
         self,
@@ -86,6 +102,7 @@ class DiagnosisPipeline:
         }
 
         try:
+            orchestrator = self.orchestrator
             image_analysis = self._analyze_image(image_bytes=image_bytes)
             slot_extraction = self._extract_slot_extraction(case_text=case_text, image_bytes=image_bytes)
             caption = self._build_caption(
@@ -117,7 +134,7 @@ class DiagnosisPipeline:
                 k=4,
             )
 
-            raw_result = self.orchestrator.run(
+            raw_result = orchestrator.run(
                 case_text=case_text,
                 caption=caption,
                 kb_evidence=kb_evidence,
@@ -189,6 +206,7 @@ class DiagnosisPipeline:
             }
 
         try:
+            orchestrator = self.orchestrator
             image_analysis = self._analyze_image(image_bytes=image_bytes)
             slot_extraction = self._extract_slot_extraction(case_text=case_text, image_bytes=image_bytes)
             caption = self._build_caption(
@@ -244,7 +262,7 @@ class DiagnosisPipeline:
             }
 
             raw_result: dict[str, Any] | None = None
-            for event in self.orchestrator.run_iter(
+            for event in orchestrator.run_iter(
                 case_text=case_text,
                 caption=caption,
                 kb_evidence=kb_evidence,

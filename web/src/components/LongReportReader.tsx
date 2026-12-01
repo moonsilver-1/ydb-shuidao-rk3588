@@ -26,7 +26,7 @@ import { RISK_LEVEL_META } from '@/utils/constants';
 import { AGENT_NAMES, AGENT_ROLES } from '@/mock/consult';
 
 /**
- * 出版级多 Agent 长文档深度诊断报告阅读器：
+ * 出版级多 会诊报告深度诊断报告阅读器：
  * - 左侧粘性目录（TOC）+ 风险评分矩阵卡
  * - 右侧杂志级长文排版：执行摘要、病理鉴别矩阵、微气候耦合、四专家推理审计链、精准药剂处方表、14 天执行时间轴、知识库与 ROI 评估
  * - 支持真实下载 Markdown (.md)、打印/导出 PDF、一键复制全文
@@ -48,7 +48,7 @@ export function LongReportReader() {
   const handleCopyMd = async () => {
     try {
       await navigator.clipboard.writeText(reportToMarkdown(activeReport));
-      message.success('已复制完整 Markdown 长文档到剪贴板');
+      message.success('已复制报告');
     } catch {
       message.info('已准备 Markdown 下载');
       downloadReportMarkdown(activeReport);
@@ -101,13 +101,13 @@ export function LongReportReader() {
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: '#FFFFFF' }}>
-                离线多 Agent 深度解析长文档
+              <span style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>
+                诊断报告
               </span>
               <span
                 className="num"
                 style={{
-                  fontSize: 11,
+                  fontSize: 14,
                   padding: '1px 8px',
                   borderRadius: 999,
                   background: 'rgba(234, 179, 8, 0.2)',
@@ -117,8 +117,8 @@ export function LongReportReader() {
               >
                 {activeReport.reportNo}
               </span>
-              <span className="num" style={{ fontSize: 11, color: 'rgba(209, 250, 229, 0.72)' }}>
-                全文约 {activeReport.wordCount.toLocaleString()} 字 · 6 章节 · 预计阅读 {activeReport.readingMinutes} 分钟
+              <span className="num" style={{ fontSize: 14, color: '#effbe9' }}>
+                全文约 {activeReport.wordCount.toLocaleString()} 字 6 章节 预计阅读 {activeReport.readingMinutes} 分钟
               </span>
             </div>
           </div>
@@ -155,14 +155,14 @@ export function LongReportReader() {
             icon={<Download size={13} />}
             onClick={() => {
               downloadReportMarkdown(activeReport);
-              message.success('已下载完整 Markdown 长文档');
+              message.success('报告已下载');
             }}
             style={{
               background: 'linear-gradient(135deg, #0F7A52 0%, #10B981 100%)',
               border: 'none',
             }}
           >
-            下载 .md 长文档
+            下载 Markdown
           </Button>
           <button
             type="button"
@@ -211,10 +211,10 @@ export function LongReportReader() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: '#52665C' }}>综合风险评估</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: '#294335' }}>综合风险评估</span>
               <span
                 style={{
-                  fontSize: 11,
+                  fontSize: 14,
                   fontWeight: 700,
                   padding: '1px 8px',
                   borderRadius: 999,
@@ -230,7 +230,7 @@ export function LongReportReader() {
               <span className="num" style={{ fontSize: 32, fontWeight: 800, color: riskMeta.color, lineHeight: 1 }}>
                 {activeReport.compositeRisk}
               </span>
-              <span style={{ fontSize: 11.5, color: '#7C9086' }}>/ 100 分</span>
+              <span style={{ fontSize: 14, color: '#294335' }}>/ 100 分</span>
             </div>
             {[
               { label: '视觉风险 (45%)', val: activeReport.visualRisk, color: '#E11D48' },
@@ -238,7 +238,7 @@ export function LongReportReader() {
               { label: '趋势风险 (20%)', val: activeReport.trendRisk, color: '#0F7A52' },
             ].map((item) => (
               <div key={item.label} style={{ marginBottom: 6 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#52665C' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: '#294335' }}>
                   <span>{item.label}</span>
                   <span className="num" style={{ fontWeight: 600 }}>{item.val}</span>
                 </div>
@@ -249,10 +249,10 @@ export function LongReportReader() {
 
           <div
             style={{
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: 700,
               letterSpacing: 1,
-              color: '#7C9086',
+              color: '#294335',
               textTransform: 'uppercase',
               padding: '0 8px 8px',
             }}
@@ -276,7 +276,7 @@ export function LongReportReader() {
                     background: active ? '#E6F6EE' : 'transparent',
                     color: active ? '#0B5A3C' : '#3E5248',
                     fontWeight: active ? 600 : 500,
-                    fontSize: 12.5,
+                    fontSize: 14,
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: 8,
@@ -286,7 +286,7 @@ export function LongReportReader() {
                   <span
                     className="num"
                     style={{
-                      fontSize: 11,
+                      fontSize: 14,
                       fontWeight: 700,
                       color: active ? '#0F7A52' : '#8CA096',
                       marginTop: 1,
@@ -303,7 +303,7 @@ export function LongReportReader() {
 
         {/* 右侧长文档正文区 */}
         <main style={{ flex: 1, overflowY: 'auto', padding: '26px 32px 64px' }}>
-          <article
+          <article className="report-article"
             style={{
               maxWidth: 840,
               margin: '0 auto',
@@ -324,22 +324,7 @@ export function LongReportReader() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    letterSpacing: 1.2,
-                    color: '#FDE047',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <Sparkles size={13} />
-                  RICEGUARD OFFLINE MULTI-AGENT DOSSIER
-                </span>
-                <span className="num" style={{ fontSize: 11.5, color: 'rgba(209, 250, 229, 0.72)' }}>
+                <span className="num" style={{ fontSize: 14, color: '#effbe9' }}>
                   生成于 {activeReport.generatedAt}
                 </span>
               </div>
@@ -356,20 +341,19 @@ export function LongReportReader() {
               >
                 {activeReport.title}
               </h1>
-              <div style={{ fontSize: 13, color: 'rgba(216, 240, 228, 0.8)' }}>{activeReport.subtitle}</div>
 
               {/* 元信息胶囊行 */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
                 {[
                   `主诊结论：${activeReport.primaryName} (${activeReport.primaryLatin})`,
                   `确诊置信度：${(activeReport.confidence * 100).toFixed(1)}%`,
-                  `地块：${activeReport.plot.id} ${activeReport.plot.name} · ${activeReport.plot.areaMu} 亩`,
+                  `地块：${activeReport.plot.id} ${activeReport.plot.name} ${activeReport.plot.areaMu} 亩`,
                   `责任人：${activeReport.plot.manager}`,
                 ].map((chip) => (
                   <span
                     key={chip}
                     style={{
-                      fontSize: 11.5,
+                      fontSize: 14,
                       padding: '4px 10px',
                       borderRadius: 999,
                       background: 'rgba(255, 255, 255, 0.1)',
@@ -402,21 +386,21 @@ export function LongReportReader() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 6,
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: 700,
                       color: '#0F7A52',
                       marginBottom: 8,
                     }}
                   >
                     <BookOpen size={14} />
-                    执行摘要 · EXECUTIVE SUMMARY
+                    诊断摘要
                   </div>
-                  <p style={{ margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.8, color: '#14261E', fontWeight: 500 }}>
+                  <p style={{ margin: '0 0 12px', fontSize: 14, lineHeight: 1.8, color: '#14261E', fontWeight: 500 }}>
                     {activeReport.executiveSummary.verdict}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                     {activeReport.executiveSummary.keyHighlights.map((hl, i) => (
-                      <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: '#334B40' }}>
+                      <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 14, color: '#334B40' }}>
                         <CheckCircle2 size={14} color="#0F7A52" style={{ marginTop: 3, flexShrink: 0 }} />
                         <span>{hl}</span>
                       </div>
@@ -425,7 +409,7 @@ export function LongReportReader() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div
+                  {activeReport.imageUrl && <div
                     style={{
                       position: 'relative',
                       height: 138,
@@ -448,13 +432,13 @@ export function LongReportReader() {
                         borderRadius: 6,
                         background: 'rgba(8, 23, 17, 0.82)',
                         color: '#6EE7B7',
-                        fontSize: 10.5,
+                        fontSize: 14,
                         fontWeight: 600,
                       }}
                     >
-                      归档样本影像 · {activeReport.boxes.length} 处病斑 ROI
+                      归档样本影像
                     </span>
-                  </div>
+                  </div>}
                   <div
                     style={{
                       display: 'grid',
@@ -463,14 +447,14 @@ export function LongReportReader() {
                     }}
                   >
                     <div style={{ padding: '8px 10px', borderRadius: 9, background: '#FFFFFF', border: '1px solid #E2ECE6' }}>
-                      <div style={{ fontSize: 10.5, color: '#7C9086' }}>预计减损幅度</div>
-                      <div className="num" style={{ fontSize: 13, fontWeight: 700, color: '#0F7A52', marginTop: 2 }}>
+                      <div style={{ fontSize: 14, color: '#294335' }}>预计减损幅度</div>
+                      <div className="num" style={{ fontSize: 14, fontWeight: 700, color: '#0F7A52', marginTop: 2 }}>
                         {activeReport.executiveSummary.estimatedYieldProtection}
                       </div>
                     </div>
                     <div style={{ padding: '8px 10px', borderRadius: 9, background: '#FFFFFF', border: '1px solid #E2ECE6' }}>
-                      <div style={{ fontSize: 10.5, color: '#7C9086' }}>预估保产价值</div>
-                      <div className="num" style={{ fontSize: 13, fontWeight: 700, color: '#C67C16', marginTop: 2 }}>
+                      <div style={{ fontSize: 14, color: '#294335' }}>预估保产价值</div>
+                      <div className="num" style={{ fontSize: 14, fontWeight: 700, color: '#C67C16', marginTop: 2 }}>
                         {activeReport.executiveSummary.economicValueSaved}
                       </div>
                     </div>
@@ -502,14 +486,14 @@ export function LongReportReader() {
                       color: '#ECFDF5',
                     }}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 13 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 14 }}>
                       <Sparkles size={15} color="#34D399" />
-                      {activeReport.deepseekOutput.provider} · 生成报告
+                      {activeReport.deepseekOutput.provider} 生成报告
                     </span>
                     <Space size={6}>
                       <Tag color="green" style={{ margin: 0 }}>{activeReport.deepseekOutput.model}</Tag>
                       <Tag color="gold" className="num" style={{ margin: 0 }}>
-                        {(activeReport.deepseekOutput.elapsedMs / 1000).toFixed(1)}s · {activeReport.deepseekOutput.totalTokens} tokens
+                        {(activeReport.deepseekOutput.elapsedMs / 1000).toFixed(1)}s {activeReport.deepseekOutput.totalTokens} tokens
                       </Tag>
                     </Space>
                   </div>
@@ -523,14 +507,14 @@ export function LongReportReader() {
                         borderBottom: '1px solid rgba(52, 211, 153, 0.18)',
                       }}
                     >
-                      <summary style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: '#FDE047' }}>
+                      <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700, color: '#FDE047' }}>
                         展开查看 DeepSeek-R1 深度病理思考链（Chain of Thought）
                       </summary>
                       <pre
                         style={{
                           margin: '10px 0 0',
                           whiteSpace: 'pre-wrap',
-                          fontSize: 12,
+                          fontSize: 14,
                           lineHeight: 1.75,
                           color: '#D1FAE5',
                           fontFamily: 'inherit',
@@ -568,7 +552,6 @@ export function LongReportReader() {
                     <span className="num" style={{ fontSize: 14, fontWeight: 800, color: '#0F7A52' }}>
                       CHAPTER {ch.index}
                     </span>
-                    <span style={{ fontSize: 11.5, color: '#8CA096' }}>{ch.subtitle}</span>
                   </div>
                   <h2
                     className="font-serif-sc"
@@ -578,8 +561,8 @@ export function LongReportReader() {
                   </h2>
                   <div
                     style={{
-                      fontSize: 13.5,
-                      color: '#4C6157',
+                      fontSize: 14,
+                      color: '#294335',
                       borderLeft: '3px solid #10B981',
                       paddingLeft: 12,
                       marginBottom: 14,
@@ -621,7 +604,7 @@ export function LongReportReader() {
                           alignItems: 'center',
                           gap: 7,
                           fontWeight: 700,
-                          fontSize: 13.5,
+                          fontSize: 14,
                           color:
                             ch.callout.tone === 'critical'
                               ? '#BE123C'
@@ -634,7 +617,7 @@ export function LongReportReader() {
                         {ch.callout.tone === 'emerald' ? <ShieldCheck size={15} /> : <AlertTriangle size={15} />}
                         {ch.callout.title}
                       </div>
-                      <div style={{ fontSize: 13, lineHeight: 1.75, color: '#2B3D34' }}>{ch.callout.body}</div>
+                      <div style={{ fontSize: 14, lineHeight: 1.75, color: '#2B3D34' }}>{ch.callout.body}</div>
                     </div>
                   )}
 
@@ -655,7 +638,7 @@ export function LongReportReader() {
                             render: (v, r) => (
                               <div>
                                 <div style={{ fontWeight: 600, color: '#10231B' }}>{v}</div>
-                                <div style={{ fontSize: 11, color: '#7C9086', fontStyle: 'italic' }}>{r.latin}</div>
+                                <div style={{ fontSize: 14, color: '#294335', fontStyle: 'italic' }}>{r.latin}</div>
                               </div>
                             ),
                           },
@@ -717,7 +700,7 @@ export function LongReportReader() {
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 14 }}>
                               <Thermometer size={14} color="#0F7A52" />
                               {m.label}
                             </span>
@@ -725,8 +708,8 @@ export function LongReportReader() {
                               {m.current}
                             </Tag>
                           </div>
-                          <div style={{ fontSize: 11.5, color: '#7C9086', marginBottom: 4 }}>参考阈值：{m.threshold}</div>
-                          <div style={{ fontSize: 12.5, color: '#334B40', lineHeight: 1.65 }}>{m.impact}</div>
+                          <div style={{ fontSize: 14, color: '#294335', marginBottom: 4 }}>参考阈值：{m.threshold}</div>
+                          <div style={{ fontSize: 14, color: '#334B40', lineHeight: 1.65 }}>{m.impact}</div>
                         </div>
                       ))}
                     </div>
@@ -760,15 +743,15 @@ export function LongReportReader() {
                             >
                               <Bot size={14} />
                             </span>
-                            <span style={{ fontWeight: 700, fontSize: 13.5, color: '#0F291E' }}>
+                            <span style={{ fontWeight: 700, fontSize: 14, color: '#0F291E' }}>
                               {AGENT_NAMES[t.agent]}
                             </span>
                             <Tag color="green">第 {t.round} 轮推理</Tag>
-                            <span style={{ fontSize: 11.5, color: '#7C9086' }}>{AGENT_ROLES[t.agent]}</span>
+                            <span style={{ fontSize: 14, color: '#294335' }}>{AGENT_ROLES[t.agent]}</span>
                           </div>
                           {t.fields.map((f) => (
                             <div key={f.label} style={{ marginBottom: 6 }}>
-                              <div style={{ fontSize: 12, fontWeight: 700, color: '#0F7A52', marginBottom: 4 }}>
+                              <div style={{ fontSize: 14, fontWeight: 700, color: '#0F7A52', marginBottom: 4 }}>
                                 {f.label}
                               </div>
                               {f.items.map((it, ii) => (
@@ -786,7 +769,7 @@ export function LongReportReader() {
                   {/* 精准植保处方表 */}
                   {ch.prescriptionTable && (
                     <div style={{ marginTop: 14 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0F7A52', marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: '#0F7A52', marginBottom: 8 }}>
                         <FlaskConical size={14} />
                         标准化植保用药处方表（每亩基准）
                       </div>
@@ -806,7 +789,7 @@ export function LongReportReader() {
                             render: (v, r) => (
                               <div>
                                 <div style={{ fontWeight: 600, color: '#0F291E' }}>{v}</div>
-                                <div style={{ fontSize: 11, color: '#64748B' }}>{r.activeIngredient}</div>
+                                <div style={{ fontSize: 14, color: '#294335' }}>{r.activeIngredient}</div>
                               </div>
                             ),
                           },
@@ -816,7 +799,7 @@ export function LongReportReader() {
                             width: 110,
                             render: (v) => <span className="num" style={{ fontWeight: 700, color: '#0F7A52' }}>{v}</span>,
                           },
-                          { title: '兑水稀释与靶标部位', dataIndex: 'dilution', render: (v, r) => `${v} · ${r.targetPart}` },
+                          { title: '兑水稀释与靶标部位', dataIndex: 'dilution', render: (v, r) => `${v} ${r.targetPart}` },
                           { title: '安全间隔期', dataIndex: 'phiDays', width: 88, render: (v) => <Tag>{v}</Tag> },
                         ]}
                       />
@@ -839,7 +822,7 @@ export function LongReportReader() {
                           }}
                         >
                           <div style={{ flexShrink: 0, width: 138 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: '#0F7A52' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, fontWeight: 700, color: '#0F7A52' }}>
                               <CalendarClock size={13} />
                               {step.day}
                             </div>
@@ -848,9 +831,9 @@ export function LongReportReader() {
                             </Tag>
                           </div>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, fontSize: 13.5, color: '#10231B', marginBottom: 4 }}>
+                            <div style={{ fontWeight: 700, fontSize: 14, color: '#10231B', marginBottom: 4 }}>
                               {step.title}
-                              <span style={{ fontWeight: 400, fontSize: 11.5, color: '#7C9086', marginLeft: 8 }}>
+                              <span style={{ fontWeight: 400, fontSize: 14, color: '#294335', marginLeft: 8 }}>
                                 责任人：{step.owner}
                               </span>
                             </div>
@@ -859,7 +842,7 @@ export function LongReportReader() {
                                 {act}
                               </div>
                             ))}
-                            <div style={{ marginTop: 6, fontSize: 11.5, color: '#0F7A52', fontWeight: 600 }}>
+                            <div style={{ marginTop: 6, fontSize: 14, color: '#0F7A52', fontWeight: 600 }}>
                               验收指标：{step.metricTarget}
                             </div>
                           </div>
@@ -882,13 +865,13 @@ export function LongReportReader() {
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span className="num" style={{ fontSize: 11, fontWeight: 700, color: '#0F7A52' }}>
+                            <span className="num" style={{ fontSize: 14, fontWeight: 700, color: '#0F7A52' }}>
                               {c.code}
                             </span>
                             <Tag color="green" style={{ margin: 0 }}>相关度 {c.relevance}</Tag>
                           </div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: '#10231B', marginTop: 4 }}>{c.title}</div>
-                          <div style={{ fontSize: 11.5, color: '#7C9086', marginTop: 2 }}>{c.source}</div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#10231B', marginTop: 4 }}>{c.title}</div>
+                          <div style={{ fontSize: 14, color: '#294335', marginTop: 2 }}>{c.source}</div>
                         </div>
                       ))}
                     </div>

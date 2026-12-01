@@ -38,7 +38,7 @@ export default function BoardSampleMonitor({
         const result: Reading = await response.json();
         if (!signal.aborted) {
           setReading(result);
-          onOutput('叶片样本', result);
+          onOutput('叶片样本', { ...result, sourceImage: imageUrl });
         }
       } catch {
         if (!signal.aborted) {
@@ -65,7 +65,7 @@ export default function BoardSampleMonitor({
       <div className="board-top-hud">
         <span className="board-source">
           <Zap size={12} />
-          离线 YOLO 直推 · 样本 {index + 1} / {samples.length}
+          离线 YOLO 直推 样本 {index + 1} / {samples.length}
         </span>
         {current && (
           <span className="board-latency-pill num">{current.inference_ms} ms</span>
@@ -78,7 +78,7 @@ export default function BoardSampleMonitor({
         </div>
         {current && (
           <p className="num">
-            {current.device} · {current.inference_ms} ms · 置信度 {(current.top1_confidence * 100).toFixed(1)}%
+            {current.device} {current.inference_ms} ms 置信度 {(current.top1_confidence * 100).toFixed(1)}%
           </p>
         )}
       </div>

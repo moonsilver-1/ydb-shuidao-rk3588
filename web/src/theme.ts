@@ -1,50 +1,52 @@
 import type { ThemeConfig } from 'antd';
 
-/**
- * 稻影知微 RiceGuard · 翠微美学设计系统（Editorial Precision Agri-Tech）
- * 深邃森墨绿 HUD × 温润玉白磨砂卡片 × 稻穗琥珀金（Agent 模式）
- */
 export const themeConfig: ThemeConfig = {
   token: {
-    colorPrimary: '#0F7A52',
-    colorInfo: '#0F7A52',
+    colorPrimary: '#305540',
+    colorInfo: '#305540',
     colorSuccess: '#10B981',
     colorWarning: '#D99429',
     colorError: '#E11D48',
     colorTextBase: '#13241C',
-    colorBgLayout: '#F3F6F4',
+    colorBgLayout: '#F5F5EE',
     colorBgContainer: '#FFFFFF',
     colorBorder: '#DFE8E2',
     colorBorderSecondary: '#E9F0EC',
     borderRadius: 10,
-    borderRadiusLG: 14,
+    borderRadiusLG: 10,
     borderRadiusSM: 6,
-    fontSize: 13,
-    controlHeight: 34,
+    fontSize: 16,
+    colorTextSecondary: '#244436',
+    colorTextDescription: '#244436',
+    colorTextPlaceholder: '#405849',
+    lineHeight: 1.88,
+    controlHeight: 38,
     boxShadow: '0 1px 2px rgba(11, 31, 23, 0.04), 0 4px 16px rgba(11, 31, 23, 0.04)',
     boxShadowSecondary: '0 10px 30px rgba(11, 31, 23, 0.08)',
     fontFamily:
-      "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif",
+      '"Times New Roman", "Field Song UI", "Field Song Full", serif',
   },
   components: {
     Layout: {
       headerBg: 'rgba(255, 255, 255, 0.84)',
       headerHeight: 62,
       siderBg: '#0B1F17',
-      bodyBg: '#F3F6F4',
+      bodyBg: '#F5F5EE',
     },
     Card: {
-      paddingLG: 18,
-      headerFontSize: 14,
+      paddingLG: 22,
+      headerFontSize: 16,
       headerHeight: 48,
-      borderRadiusLG: 14,
+      borderRadiusLG: 10,
     },
     Table: {
       headerBg: '#F6FAF7',
       headerColor: '#52665C',
       headerSplitColor: 'transparent',
-      cellPaddingBlock: 11,
-      cellPaddingInline: 12,
+      cellPaddingBlock: 14,
+      cellPaddingBlockSM: 10,
+      cellPaddingInline: 16,
+      cellPaddingInlineSM: 11,
       rowHoverBg: '#F4FAF6',
     },
     Button: {

@@ -69,7 +69,7 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       setDsTestResult({
         ok: true,
-        text: `连通成功！模型 ${data.model} · 首响 ${data.latency_ms} ms · 回复：「${data.reply}」`,
+        text: `连通成功！模型 ${data.model} 首响 ${data.latency_ms} ms 回复：「${data.reply}」`,
       });
       message.success(`DeepSeek (${data.model}) 连通测试通过！`);
     } catch (err) {
@@ -83,7 +83,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="系统设置" subtitle="推理引擎、风险分级与诊断流程" />
+      <PageHeader title="系统设置" />
 
       <Tabs
         defaultActiveKey="deepseek"
@@ -93,7 +93,7 @@ export default function SettingsPage() {
             label: (
               <Space size={6}>
                 <ExperimentOutlined />
-                DeepSeek 引擎接入
+                连接 DeepSeek
               </Space>
             ),
             children: (
@@ -104,7 +104,7 @@ export default function SettingsPage() {
                     title="DeepSeek 配置"
                     extra={
                       <Space>
-                        <span style={{ fontSize: 12, color: '#64707C' }}>启用报告生成</span>
+                        <span style={{ fontSize: 14, color: '#294335' }}>启用报告生成</span>
                         <Switch
                           checked={deepseekConfig.enabled}
                           onChange={(enabled) => setDeepSeekConfig({ ...deepseekConfig, enabled })}
@@ -113,7 +113,7 @@ export default function SettingsPage() {
                     }
                   >
                     <div style={{ marginBottom: 14 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#4C6157', marginBottom: 6 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 6 }}>
                         运行方案
                       </div>
                       <Select
@@ -125,14 +125,14 @@ export default function SettingsPage() {
                           label: DEEPSEEK_PRESETS[k].label,
                         }))}
                       />
-                      <div style={{ fontSize: 11.5, color: '#7C9086', marginTop: 6 }}>
+                      <div style={{ fontSize: 14, color: '#294335', marginTop: 6 }}>
                         {DEEPSEEK_PRESETS[deepseekConfig.preset].desc}
                       </div>
                     </div>
 
                     <Row gutter={12}>
                       <Col xs={24} md={14}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: '#4C6157', marginBottom: 5 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>
                           API Base URL
                         </div>
                         <Input
@@ -142,7 +142,7 @@ export default function SettingsPage() {
                         />
                       </Col>
                       <Col xs={24} md={10}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: '#4C6157', marginBottom: 5 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>
                           模型名称（Model）
                         </div>
                         <Input
@@ -154,7 +154,7 @@ export default function SettingsPage() {
                     </Row>
 
                     <div style={{ marginTop: 12 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#4C6157', marginBottom: 5 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>
                         DeepSeek API Key（本地 Ollama 可留空）
                       </div>
                       <Input.Password
@@ -176,7 +176,7 @@ export default function SettingsPage() {
                           marginTop: 12,
                           padding: '10px 12px',
                           borderRadius: 10,
-                          fontSize: 12.5,
+                          fontSize: 14,
                           background: dsTestResult.ok ? '#ECFDF5' : '#FFF1F2',
                           border: `1px solid ${dsTestResult.ok ? '#A7F3D0' : '#FECDD3'}`,
                           color: dsTestResult.ok ? '#065F46' : '#BE123C',

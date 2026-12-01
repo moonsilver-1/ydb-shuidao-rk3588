@@ -59,7 +59,6 @@ export default function KnowledgePage() {
     <div>
       <PageHeader
         title="知识库"
-        subtitle="查询水稻植保知识和参考病例"
       />
 
       <Tabs
@@ -88,7 +87,7 @@ export default function KnowledgePage() {
                       allowClear
                     />
                     {query && (
-                      <div style={{ fontSize: 11.5, color: '#8B96A0', margin: '8px 2px 4px' }}>
+                      <div style={{ fontSize: 14, color: '#294335', margin: '8px 2px 4px' }}>
                         「{query}」命中 {docs.length} 条
                         <Button type="link" size="small" style={{ paddingInline: 6 }} onClick={() => { setQuery(''); setInput(''); }}>
                           清空
@@ -96,7 +95,7 @@ export default function KnowledgePage() {
                       </div>
                     )}
                     <Divider style={{ margin: '10px 0' }} />
-                    <div style={{ fontSize: 12, color: '#64707C', marginBottom: 6 }}>
+                    <div style={{ fontSize: 14, color: '#294335', marginBottom: 6 }}>
                       <TagsOutlined /> 按病虫害筛选
                     </div>
                     <Space size={[4, 6]} wrap>
@@ -143,16 +142,16 @@ export default function KnowledgePage() {
                                   size={26}
                                   percent={Math.round(d.score * 100)}
                                   strokeColor="#2E8B62"
-                                  format={(p) => <span style={{ fontSize: 8 }}>{p}</span>}
+                                  format={(p) => <span style={{ fontSize: 14 }}>{p}</span>}
                                   style={{ marginRight: 2 }}
                                 />
                               )}
-                              <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <span style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {d.title}
                               </span>
                             </div>
-                            <div style={{ fontSize: 11, color: '#8B96A0', marginTop: 3 }}>
-                              {d.source} · 更新 {fmtTime(d.updatedAt, 'YYYY-MM-DD')}
+                            <div style={{ fontSize: 14, color: '#294335', marginTop: 3 }}>
+                              {d.source} 更新 {fmtTime(d.updatedAt, 'YYYY-MM-DD')}
                             </div>
                           </div>
                         </List.Item>
@@ -164,6 +163,7 @@ export default function KnowledgePage() {
                   {activeDoc ? (
                     <Card
                       size="small"
+                      className="article-card"
                       title={
                         <Space>
                           <FileSearchOutlined style={{ color: '#2E8B62' }} />
@@ -173,14 +173,14 @@ export default function KnowledgePage() {
                       extra={
                         <Space size={6} wrap>
                           {activeDoc.tags.map((t) => (
-                            <Tag key={t} style={{ fontSize: 11 }}>
+                            <Tag key={t} style={{ fontSize: 14 }}>
                               {t}
                             </Tag>
                           ))}
                         </Space>
                       }
                     >
-                      <Descriptions size="small" column={3} style={{ marginBottom: 12 }}>
+                      <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3 }} style={{ marginBottom: 16 }}>
                         <Descriptions.Item label="类别">
                           {activeDoc.category === 'general' ? (
                             <Tag>综合</Tag>
@@ -195,8 +195,8 @@ export default function KnowledgePage() {
                       </Descriptions>
                       <div className="doc-body">
                         {activeDoc.sections.map((s) => (
-                          <div key={s.heading} style={{ marginBottom: 14 }}>
-                            <Typography.Title level={5} style={{ fontSize: 14, marginBottom: 6 }}>
+                          <div key={s.heading} style={{ marginBottom: 22 }}>
+                            <Typography.Title level={5} style={{ fontSize: 16, marginBottom: 8 }}>
                               {s.heading}
                             </Typography.Title>
                             <p>{s.body}</p>
@@ -244,6 +244,7 @@ export default function KnowledgePage() {
                       size="small"
                       rowKey="id"
                       pagination={false}
+                      scroll={{ x: 760 }}
                       dataSource={filteredCases.filter((c) =>
                         category === 'verified' ? c.status === 'verified' : category === 'unverified' ? c.status === 'unverified' : true,
                       )}
@@ -253,7 +254,7 @@ export default function KnowledgePage() {
                       })}
                       columns={[
                         { title: '病例号', dataIndex: 'id', width: 120 },
-                        { title: '时间', dataIndex: 'time', width: 96, render: (t: string) => <span className="num" style={{ fontSize: 11 }}>{fmtTime(t, 'MM-DD')}</span> },
+                        { title: '时间', dataIndex: 'time', width: 96, render: (t: string) => <span className="num" style={{ fontSize: 14 }}>{fmtTime(t, 'MM-DD')}</span> },
                         { title: '地块', dataIndex: 'plotId', width: 110, render: (p: string) => plotById(p).name },
                         { title: '诊断', dataIndex: 'diagnosis', width: 100, render: (p: PestKey) => <PestTag pest={p} size="small" /> },
                         { title: '置信', dataIndex: 'confidence', width: 70, render: (v: number) => <span className="num">{(v * 100).toFixed(0)}%</span> },
@@ -263,7 +264,7 @@ export default function KnowledgePage() {
                           dataIndex: 'status',
                           width: 84,
                           render: (s: string) => (
-                            <Tag color={s === 'verified' ? 'green' : 'orange'} style={{ fontSize: 11 }}>
+                            <Tag color={s === 'verified' ? 'green' : 'orange'} style={{ fontSize: 14 }}>
                               {s === 'verified' ? '已核实' : '待核实'}
                             </Tag>
                           ),
@@ -275,7 +276,7 @@ export default function KnowledgePage() {
                 </Col>
                 <Col xs={24} lg={9}>
                   {activeCase ? (
-                    <Card size="small" title={`病例详情 · ${activeCase.id}`}>
+                    <Card size="small" className="article-card" title={`病例详情 ${activeCase.id}`}>
                       <Descriptions size="small" column={1} labelStyle={{ width: 70 }}>
                         <Descriptions.Item label="地块">
                           {plotById(activeCase.plotId).name}
@@ -292,18 +293,18 @@ export default function KnowledgePage() {
                         </Descriptions.Item>
                       </Descriptions>
                       <Divider style={{ margin: '8px 0' }} />
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: '#2E8B62', marginBottom: 4 }}>病例摘要</div>
-                      <p style={{ fontSize: 12.5, color: '#3D474F', lineHeight: 1.8 }}>{activeCase.summary}</p>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: '#2E8B62', marginBottom: 4 }}>处置与治疗</div>
-                      <p style={{ fontSize: 12.5, color: '#3D474F', lineHeight: 1.8 }}>{activeCase.treatment}</p>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#2E8B62', marginBottom: 4 }}>病例摘要</div>
+                      <p style={{ fontSize: 15, color: '#3D474F', lineHeight: 1.9 }}>{activeCase.summary}</p>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#2E8B62', marginBottom: 4 }}>处置与治疗</div>
+                      <p style={{ fontSize: 15, color: '#3D474F', lineHeight: 1.9 }}>{activeCase.treatment}</p>
                       <Divider style={{ margin: '8px 0' }} />
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: '#2E8B62', marginBottom: 6 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#2E8B62', marginBottom: 6 }}>
                         多 Agent 会诊要点
                       </div>
                       {activeCase.agentHighlights.map((h, i) => (
                         <div key={i} style={{ marginBottom: 6, paddingLeft: 12, borderLeft: '2px solid #E4E9E6' }}>
-                          <div style={{ fontSize: 11.5, color: '#8B96A0' }}>{h.agent}</div>
-                          <div style={{ fontSize: 12, color: '#3D474F', lineHeight: 1.6 }}>{h.point}</div>
+                          <div style={{ fontSize: 14, color: '#294335' }}>{h.agent}</div>
+                          <p className="case-observation">{h.point}</p>
                         </div>
                       ))}
                     </Card>

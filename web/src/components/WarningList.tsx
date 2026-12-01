@@ -39,23 +39,23 @@ export function WarningList({
             >
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span className="num" style={{ fontSize: 11.5, color: '#8B96A0' }}>
+                  <span className="num" style={{ fontSize: 14, color: '#294335' }}>
                     {fmtTime(w.time, 'MM-DD HH:mm')}
                   </span>
                   <PestTag pest={w.pest} size="small" />
                   <RiskTag level={w.level} score={w.compositeRisk} />
-                  <span style={{ fontSize: 12.5, color: '#2B333A', fontWeight: 500 }}>
+                  <span style={{ fontSize: 14, color: '#2B333A', fontWeight: 500 }}>
                     {plot.name}
                   </span>
                   {showStatus && (
-                    <span style={{ fontSize: 11.5, color: st.color, marginLeft: 'auto' }}>● {st.text}</span>
+                    <span style={{ fontSize: 14, color: st.color, marginLeft: 'auto' }}>● {st.text}</span>
                   )}
                 </div>
                 <Tooltip title={w.trigger} placement="topLeft">
                   <div
                     style={{
-                      fontSize: 12,
-                      color: '#64707C',
+                      fontSize: 14,
+                      color: '#294335',
                       marginTop: 4,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',

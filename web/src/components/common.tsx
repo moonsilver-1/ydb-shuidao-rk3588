@@ -13,7 +13,7 @@ export function RiskTag({ level, score }: { level: RiskLevel; score?: number }) 
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        fontSize: 11.5,
+        fontSize: 14,
         fontWeight: 600,
         lineHeight: '20px',
         padding: '1px 9px',
@@ -36,7 +36,7 @@ export function SeverityTag({ sev }: { sev: Severity }) {
   return (
     <span
       style={{
-        fontSize: 11.5,
+        fontSize: 14,
         fontWeight: 600,
         lineHeight: '20px',
         padding: '1px 8px',
@@ -57,12 +57,12 @@ export function PestTag({ pest, size = 'normal' }: { pest: PestKey | 'multi'; si
     return (
       <span
         style={{
-          fontSize: size === 'small' ? 11 : 12,
+          fontSize: size === 'small' ? 14 : 15,
           fontWeight: 600,
           lineHeight: size === 'small' ? '18px' : '20px',
           padding: '0 8px',
           borderRadius: 6,
-          color: '#4C6157',
+          color: '#294335',
           background: '#EEF3F0',
           border: '1px solid #DAE5DF',
         }}
@@ -78,7 +78,7 @@ export function PestTag({ pest, size = 'normal' }: { pest: PestKey | 'multi'; si
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        fontSize: size === 'small' ? 11 : 12,
+        fontSize: size === 'small' ? 14 : 15,
         fontWeight: 600,
         lineHeight: size === 'small' ? '18px' : '21px',
         padding: '0 8px',
@@ -98,12 +98,12 @@ export function PestTag({ pest, size = 'normal' }: { pest: PestKey | 'multi'; si
 export function DeviceStatusBadge({ status }: { status: DeviceStatus }) {
   const map: Record<DeviceStatus, { label: string; color: string }> = {
     online: { label: '在线', color: '#0F7A52' },
-    offline: { label: '离线', color: '#8A9892' },
+    offline: { label: '离线', color: '#364e40' },
     fault: { label: '故障', color: '#D97706' },
   };
   const m = map[status];
   return (
-    <span style={{ fontSize: 12, fontWeight: 600, color: m.color }}>
+    <span style={{ fontSize: 14, fontWeight: 600, color: m.color }}>
       <span className={`status-dot ${status === 'online' ? 'online' : status}`} />
       {m.label}
     </span>
@@ -113,19 +113,14 @@ export function DeviceStatusBadge({ status }: { status: DeviceStatus }) {
 /** 页面头部 */
 export function PageHeader({
   title,
-  subtitle,
   extra,
 }: {
   title: string;
-  subtitle?: string;
   extra?: ReactNode;
 }) {
   return (
     <div className="page-header">
-      <div>
-        <h2 className="page-title">{title}</h2>
-        {subtitle && <div className="page-subtitle">{subtitle}</div>}
-      </div>
+      <h1 className="page-title">{title}</h1>
       {extra}
     </div>
   );
@@ -158,9 +153,9 @@ export function StatCards({ items, span = 4 }: { items: StatItem[]; span?: numbe
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: 600,
-                    color: '#61766C',
+                    color: '#294335',
                     marginBottom: 7,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -172,19 +167,19 @@ export function StatCards({ items, span = 4 }: { items: StatItem[]; span?: numbe
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span
                     className="num"
-                    style={{ fontSize: 24, fontWeight: 800, color: '#0F241B', letterSpacing: -0.6, lineHeight: 1.1 }}
+                    style={{ fontSize: 24, fontWeight: 800, color: '#0F241B', lineHeight: 1.1 }}
                   >
                     {it.value}
                   </span>
                   {it.suffix && (
-                    <span style={{ fontSize: 11.5, fontWeight: 600, color: '#7C9086' }}>{it.suffix}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: '#294335' }}>{it.suffix}</span>
                   )}
                 </div>
                 {(it.delta !== undefined || it.footer) && (
                   <div
                     style={{
                       marginTop: 10,
-                      fontSize: 11.5,
+                      fontSize: 14,
                       minHeight: 18,
                       display: 'flex',
                       alignItems: 'center',
@@ -259,10 +254,10 @@ export function MetricStatistic(props: {
 }) {
   return (
     <Statistic
-      title={<span style={{ fontSize: 12, color: '#61766C', fontWeight: 500 }}>{props.title}</span>}
+      title={<span style={{ fontSize: 14, color: '#294335', fontWeight: 500 }}>{props.title}</span>}
       value={props.value}
       suffix={
-        props.suffix ? <span style={{ fontSize: 12, color: '#7C9086' }}>{props.suffix}</span> : undefined
+        props.suffix ? <span style={{ fontSize: 14, color: '#294335' }}>{props.suffix}</span> : undefined
       }
       precision={props.precision}
       valueStyle={{ fontSize: 22, fontWeight: 700, color: '#0F241B' }}

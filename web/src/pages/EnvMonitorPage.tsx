@@ -101,8 +101,8 @@ export default function EnvMonitorPage() {
     return (
       <div>
         <PageHeader
-          title="环境监测"
-          subtitle={USE_MOCK ? '地块环境样本' : '地块传感器数据'}
+          title={USE_MOCK ? '环境监测样本' : '环境监测'}
+
         />
         <Card size="small" style={{ marginTop: 12 }}>
           <Skeleton active paragraph={{ rows: 6 }} />
@@ -114,12 +114,12 @@ export default function EnvMonitorPage() {
   return (
     <div>
       <PageHeader
-        title="环境监测"
-        subtitle={USE_MOCK ? '地块环境样本' : '地块传感器数据'}
+        title={USE_MOCK ? '环境监测样本' : '环境监测'}
+
         extra={
           <Space>
             <Space size={6}>
-              <span style={{ fontSize: 12, color: '#64707C' }}>自动刷新</span>
+              <span style={{ fontSize: 14, color: '#294335' }}>自动刷新</span>
               <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
             </Space>
             <Button size="small" icon={<ReloadOutlined />} onClick={loadData}>刷新</Button>
@@ -158,15 +158,15 @@ export default function EnvMonitorPage() {
                 style={{ border: warn ? '1px solid #EEDFB2' : undefined }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#64707C' }}>{m.name}</span>
+                  <span style={{ fontSize: 14, color: '#294335' }}>{m.name}</span>
                   <span style={{ color: m.color, fontSize: 14 }}>{m.icon}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginTop: 6 }}>
                   <span className="num" style={{ fontSize: 24, fontWeight: 600, color: warn ? '#C05621' : '#2B333A' }}>
                     {v}
                   </span>
-                  <span style={{ fontSize: 12, color: '#8B96A0' }}>{m.unit}</span>
-                  {warn && <Tag color="warning" style={{ marginLeft: 'auto', fontSize: 10 }}>预警</Tag>}
+                  <span style={{ fontSize: 14, color: '#294335' }}>{m.unit}</span>
+                  {warn && <Tag color="warning" style={{ marginLeft: 'auto', fontSize: 14 }}>预警</Tag>}
                 </div>
                 <Progress
                   percent={Math.max(2, Math.min(100, pctForBar))}
@@ -175,7 +175,7 @@ export default function EnvMonitorPage() {
                   strokeColor={warn ? '#C08A2E' : m.color}
                   style={{ margin: '6px 0 4px' }}
                 />
-                <div style={{ fontSize: 11, color: '#8B96A0' }}>
+                <div style={{ fontSize: 14, color: '#294335' }}>
                   {range === '24h' ? '今日' : '区间'} {st.min} ~ {st.max} / 均值 {st.avg}
                 </div>
               </Card>
@@ -228,7 +228,7 @@ export default function EnvMonitorPage() {
                       : { key: 'soilMoisture', name: '土壤含水率', unit: '%', color: '#5F8FA8' },
               ]}
             />
-            <div style={{ fontSize: 11.5, color: '#8B96A0', marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontSize: 14, color: '#294335', marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
               <DashboardOutlined />
               {METRIC_DEFS.find((m) => m.key === activeMetric)!.desc}
             </div>
@@ -242,6 +242,7 @@ export default function EnvMonitorPage() {
             <Table
               size="small"
               pagination={false}
+              scroll={{ x: 520 }}
               dataSource={plotRows}
               columns={[
                 { title: '地块', dataIndex: 'plot' },
@@ -266,9 +267,9 @@ export default function EnvMonitorPage() {
                   ),
                 },
                 {
-                  title: '环境态势',
+                  title: '田间环境',
                   render: (_, r) => (
-                    <Tag color={r.humidity > 88 ? 'warning' : r.humidity > 80 ? 'default' : 'success'} style={{ fontSize: 11 }}>
+                    <Tag color={r.humidity > 88 ? 'warning' : r.humidity > 80 ? 'default' : 'success'} style={{ fontSize: 14 }}>
                       {r.humidity > 88 ? '高湿适发' : r.humidity > 80 ? '接近阈值' : '常态'}
                     </Tag>
                   ),
@@ -279,7 +280,7 @@ export default function EnvMonitorPage() {
         </Col>
         <Col xs={24} lg={10}>
           <Card size="small" title="环境与病害适发关系（当前）">
-            <div style={{ fontSize: 12, color: '#4A5560', lineHeight: 2 }}>
+            <div style={{ fontSize: 14, color: '#4A5560', lineHeight: 2 }}>
               当前空气湿度 <b className="num">{current.humidity}%</b>
               {current.humidity > 85 ? ' 已超过 85% 预警线，' : ' 低于 85% 预警线，'}
               {current.humidity > 85
