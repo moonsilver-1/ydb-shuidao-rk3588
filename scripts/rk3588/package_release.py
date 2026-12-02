@@ -20,7 +20,7 @@ def main():
             raise SystemExit(f"Missing required file: {name}")
     files = {ROOT / name for name in required}
     for pattern in ("app/**/*.py", "app/services/farm_site.json", "app/ui/static/*", "app/ui/templates/*", "web/dist/assets/*",
-                    "web/dist/demo-images/*.jpg", "稻病检测演示图片集/*.jpg", "scripts/rk3588/*.sh",
+                    "web/dist/fonts/*", "web/dist/images/*", "web/dist/demo-images/*.jpg", "稻病检测演示图片集/*.jpg", "scripts/rk3588/*.sh",
                     "scripts/rk3588/*.py", "scripts/rk3588/requirements_rk3588.txt",
                     "scripts/rk3588/README.md", "scripts/rk3588/board.env.example", "app/models/best_cls.rknn", "classes.txt"):
         files.update(path for path in ROOT.glob(pattern) if path.is_file())

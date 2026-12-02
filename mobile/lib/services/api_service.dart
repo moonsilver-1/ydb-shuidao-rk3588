@@ -25,6 +25,22 @@ class ApiService {
     await prefs.setString(_prefsKey, url);
   }
 
+  static Stream<Map<String, dynamic>> liveResults(http.Client client) async* {
+    final request = http.Request('GET', Uri.parse('$baseUrl/api/v1/rk3588/live_results'));
+    request.headers['Accept'] = 'text/event-stream';
+    final response = await client.send(request).timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200 ||
+        !(response.headers['content-type'] ?? '').startsWith('text/event-stream')) {
+      throw const HttpException('板端实时服务不可用');
+    }
+    final lines = response.stream.transform(utf8.decoder).transform(const LineSplitter());
+    await for (final line in lines.timeout(const Duration(seconds: 20))) {
+      if (line.startsWith('data:')) {
+        yield jsonDecode(line.substring(5)) as Map<String, dynamic>;
+      }
+    }
+  }
+
   static Future<Map<String, dynamic>?> classifyImage(XFile image) async {
     final uri = Uri.parse('$baseUrl/api/v1/diagnosis/classify');
     final request = http.MultipartRequest('POST', uri)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import os
 import secrets
 import platform
@@ -17,11 +18,11 @@ import statistics
 import time
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, File, Header, HTTPException, Query, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from PIL import Image, ImageFilter, ImageOps
 
 from app.core.vision.demo_camera_target import extract_demo_photo
@@ -284,17 +285,66 @@ _display_frame: dict[str, Any] | None = None
 _display_expiry: asyncio.TimerHandle | None = None
 
 
+_display_source = "pc"
+_frame_number = 0
+_live_result: dict[str, Any] = {"state": "idle"}
+_listeners: set[asyncio.Queue] = set()
+_last_photo: dict[str, Any] | None = None
+
+
+def _snapshot() -> dict[str, Any]:
+    return {**_live_result, "photo": _last_photo} if _last_photo else _live_result
+
+
+def publish_photo(photo: dict[str, Any]) -> None:
+    global _last_photo
+    _last_photo = photo
+    _publish_result(_live_result)
+
+
+def _publish_result(value: dict[str, Any]) -> None:
+    global _live_result
+    _live_result = value
+    for queue in _listeners:
+        if queue.full():
+            queue.get_nowait()
+        queue.put_nowait(_snapshot())
+
+
+@router.get("/live_results")
+async def live_results():
+    async def events():
+        queue = asyncio.Queue(maxsize=1)
+        _listeners.add(queue)
+        queue.put_nowait(_snapshot())
+        try:
+            while True:
+                try:
+                    value = await asyncio.wait_for(queue.get(), timeout=10)
+                except asyncio.TimeoutError:
+                    yield ": heartbeat\n\n"
+                    continue
+                yield "data: " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n\n"
+        finally:
+            _listeners.discard(queue)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
 def _clear_display_frame() -> None:
     global _display_frame, _display_expiry
     _display_frame = None
+    _publish_result({"state": "idle"})
     if _display_expiry is not None:
         _display_expiry.cancel()
         _display_expiry = None
 
 
 @router.post("/display_session")
-async def open_display_session():
-    global _display_owner
+async def open_display_session(source: Literal["pc", "board"] = "pc"):
+    global _display_owner, _display_source
+    _display_source = source
     _clear_display_frame()
     _display_owner = secrets.token_urlsafe(24)
     return JSONResponse({"session": _display_owner}, headers={"Cache-Control": "no-store"})
@@ -354,8 +404,13 @@ async def infer_camera_frame(file: UploadFile = File(...), display_session: str 
         result = {**_engine.infer_bytes(data), "detected": True, "filename": filename}
 
     if display_session and display_session == _display_owner:
-        global _display_frame, _display_expiry
-        _clear_display_frame()
-        _display_frame = {"image": base64.b64encode(original).decode("ascii"), "result": result}
+        global _display_frame, _display_expiry, _frame_number
+        if _display_expiry is not None:
+            _display_expiry.cancel()
+        _frame_number += 1
+        _display_frame = {"image": base64.b64encode(original).decode("ascii"), "result": result,
+                          "frame_id": _frame_number, "source": _display_source}
+        _publish_result({"state": "live", "frame_id": _frame_number, "source": _display_source,
+                         "time_ms": int(time.time() * 1000), "result": result})
         _display_expiry = asyncio.get_running_loop().call_later(4, _clear_display_frame)
     return result

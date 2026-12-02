@@ -10,7 +10,7 @@ export type OutputResult = {
   detected?: boolean;
 };
 
-export type OutputSource = '电脑摄像头' | '叶片样本';
+export type OutputSource = '电脑摄像头' | '板端摄像头' | '叶片样本';
 export type OutputLine = { time: number; source: OutputSource; result: OutputResult | null };
 
 function summary(line: OutputLine): string {
@@ -90,7 +90,7 @@ export default function InferenceOutput({
               <li key={line.time}>
                 <time dateTime={new Date(line.time).toISOString()}>{clock.format(line.time)}</time>
                 <span className="line-result">{summary(line)}</span>
-                <em className="line-src">{line.source === '电脑摄像头' ? '摄像头' : '样本'}</em>
+                <em className="line-src">{line.source === '叶片样本' ? '样本' : '摄像头'}</em>
               </li>
             ))}
           </ol>

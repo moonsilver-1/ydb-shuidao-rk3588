@@ -108,6 +108,7 @@ const CAMERA_PESTS: Partial<Record<string, PestKey | 'healthy'>> = {
 };
 
 type DisplayFrame = {
+  source?: string;
   image: string;
   result: { detected: boolean; top1_class?: string; top1_class_cn: string | null; top1_confidence: number | null; device?: string; inference_ms?: number };
 };
@@ -131,7 +132,6 @@ export default function Rk3588CockpitPage() {
 
   // 摄像头与样本轮播状态
   const isBoardDisplay = new URLSearchParams(window.location.search).get('display') === '1';
-  const sampleView = isBoardDisplay && new URLSearchParams(window.location.search).get('input') === 'samples';
   const [outputLines, setOutputLines] = useState<OutputLine[]>([]);
   const recordOutput = useCallback((source: OutputSource, result: OutputResult | null) => {
     const line = { time: Date.now(), source, result };
@@ -142,7 +142,7 @@ export default function Rk3588CockpitPage() {
   const displaySession = useRef<string | null>(null);
   const [displayFrame, setDisplayFrame] = useState<DisplayFrame | null>(null);
   const [displayOffline, setDisplayOffline] = useState(false);
-  const [cameraMode, setCameraMode] = useState<'off' | 'live' | 'samples'>(sampleView ? 'samples' : 'off');
+  const [cameraMode, setCameraMode] = useState<'off' | 'live' | 'samples'>('off');
   const [cameraResult, setCameraResult] = useState<LiveCameraResult | null>(null);
   const camPred = cameraResult?.status === 'detected' ? cameraResult : null;
   const cameraStatus = cameraResult?.status === 'no_target'
@@ -193,7 +193,7 @@ export default function Rk3588CockpitPage() {
   }, []);
 
   useEffect(() => {
-    if (!isBoardDisplay || sampleView) { setDisplayFrame(null); return; }
+    if (!isBoardDisplay || cameraMode === 'live') { setDisplayFrame(null); return; }
     let lastImage: string | undefined;
     let active = true;
     let timer = 0;
@@ -209,8 +209,7 @@ export default function Rk3588CockpitPage() {
           setDisplayFrame(frame);
           setDisplayOffline(false);
           if (frame) {
-            setCameraMode('off');
-            if (frame.image !== lastImage) recordOutput('电脑摄像头', frame.result);
+            if (frame.image !== lastImage) recordOutput(frame.source === 'board' ? '板端摄像头' : '电脑摄像头', frame.result);
           }
           lastImage = frame?.image;
         }
@@ -223,7 +222,7 @@ export default function Rk3588CockpitPage() {
     }
     void poll();
     return () => { active = false; controller?.abort(); window.clearTimeout(timer); };
-  }, [isBoardDisplay, sampleView, recordOutput]);
+  }, [isBoardDisplay, cameraMode, recordOutput]);
 
   const requestId = useRef(0);
   const [connecting, setConnecting] = useState(false);
@@ -239,10 +238,9 @@ export default function Rk3588CockpitPage() {
   }, []);
 
   useEffect(() => {
-    if (isBoardDisplay) return;
     window.addEventListener('pagehide', stopCamera);
     return () => { window.removeEventListener('pagehide', stopCamera); stopCamera(); };
-  }, [stopCamera, isBoardDisplay]);
+  }, [stopCamera]);
 
   const startLiveCamera = async () => {
     const id = ++requestId.current;
@@ -254,8 +252,8 @@ export default function Rk3588CockpitPage() {
         video: { width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
-      if (id === requestId.current && publishToBoard) {
-        const response = await fetch('/api/v1/rk3588/display_session', { method: 'POST' });
+      if (id === requestId.current && (publishToBoard || isBoardDisplay)) {
+        const response = await fetch('/api/v1/rk3588/display_session?source=' + (isBoardDisplay ? 'board' : 'pc'), { method: 'POST' });
         if (!response.ok) throw new Error('投屏连接失败');
         session = (await response.json()).session;
       }
@@ -264,6 +262,8 @@ export default function Rk3588CockpitPage() {
         if (session) releaseDisplay(session);
         return;
       }
+      setDisplayFrame(null);
+      setDisplayOffline(false);
       displaySession.current = session;
       streamRef.current = stream;
       stream.getVideoTracks()[0]?.addEventListener('ended', stopCamera, { once: true });
@@ -273,10 +273,10 @@ export default function Rk3588CockpitPage() {
       stream?.getTracks().forEach(track => track.stop());
       if (id === requestId.current) {
         const cause = error instanceof DOMException ? error.name : '';
-        const detail = cause === 'NotAllowedError' ? '请在电脑浏览器中允许使用摄像头'
-          : cause === 'NotReadableError' ? '电脑摄像头正被占用，请关闭其他采集程序后重试'
-          : cause === 'NotFoundError' ? '电脑未找到可用摄像头'
-          : window.isSecureContext ? '采集未启动，请检查板端连接后重试' : '请从电脑的 localhost 或 HTTPS 入口开启摄像头';
+        const detail = cause === 'NotAllowedError' ? '请在浏览器中允许使用摄像头'
+          : cause === 'NotReadableError' ? '摄像头正被占用，请关闭其他采集程序后重试'
+          : cause === 'NotFoundError' ? '未找到可用摄像头'
+          : window.isSecureContext ? '采集未启动，请检查板端连接后重试' : '请从采集设备的 localhost 或 HTTPS 入口开启摄像头';
         message.error(detail);
       }
     } finally {
@@ -336,13 +336,13 @@ export default function Rk3588CockpitPage() {
         const data = await res.json();
         if (signal.aborted) return;
         if (data.detected === false) {
-          recordOutput('电脑摄像头', data);
+          recordOutput(isBoardDisplay ? '板端摄像头' : '电脑摄像头', data);
           setCameraResult({ status: 'no_target' });
           return;
         }
         const pest = CAMERA_PESTS[data.top1_class];
         if (data.detected !== true || !pest) throw new Error('Invalid camera inference result');
-        recordOutput('电脑摄像头', data);
+        recordOutput(isBoardDisplay ? '板端摄像头' : '电脑摄像头', data);
         setCameraResult({
           status: 'detected',
           pest,
@@ -353,7 +353,7 @@ export default function Rk3588CockpitPage() {
           frame: blob,
         });
       } catch {
-        if (!signal.aborted) { recordOutput('电脑摄像头', null); setCameraResult({ status: 'unavailable' }); }
+        if (!signal.aborted) { recordOutput(isBoardDisplay ? '板端摄像头' : '电脑摄像头', null); setCameraResult({ status: 'unavailable' }); }
       } finally {
         inFlight = false;
       }
@@ -546,6 +546,7 @@ export default function Rk3588CockpitPage() {
   const field = fieldPlots.find(plot => plot.id === fieldId);
   const captureActions = (
     <div className="capture-actions">
+      {isBoardDisplay && <a href="/mobile/live" target="_blank" rel="noreferrer">手机实时结果</a>}
       {isBoardDisplay && <FarmWeather />}
       {!isBoardDisplay && <Button icon={<Box size={15} />} onClick={() => navigate('/map?plot=' + encodeURIComponent(fieldId))}>查看地块</Button>}
       <span className="device-status"><i className={telemetry ? 'connected' : ''} />
@@ -569,7 +570,8 @@ export default function Rk3588CockpitPage() {
       onOpenFusion={() => navigate('/identify')}
       onRunYolo={() => {
         setOutputLines([]);
-        setCameraMode('samples');
+        if (isBoardDisplay) { if (cameraMode !== 'live' && !connecting) void startLiveCamera(); }
+        else setCameraMode('samples');
       }}
       onTriggerAgent={triggerOnlineAgentFromCurrent}
     />
@@ -584,7 +586,7 @@ export default function Rk3588CockpitPage() {
   return (
     <div className="capture-desk">
         <section className="capture-title">
-          <h1>{sampleView ? '样本识别' : isBoardDisplay ? '板端监测' : '现场采集'}</h1>
+          <h1>{isBoardDisplay ? '板端监测' : '现场采集'}</h1>
           {captureActions}
         </section>
         {modeToolbar}
@@ -597,18 +599,16 @@ export default function Rk3588CockpitPage() {
             title={!idle &&
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
                 <Radio size={15} color="#0F7A52" />
-                {cameraMode === 'samples' && !displayFrame ? '板端样本识别' : isBoardDisplay ? '摄像头投屏' : '采集画面'}
+                {cameraMode === 'samples' ? '样本识别' : displayFrame ? '摄像头投屏' : '采集画面'}
               </span>
             }
             extra={!idle &&
               <Space size={6}>
-                {isBoardDisplay && !sampleView && !displayFrame && (
-                  <Button size="small" onClick={() => { setOutputLines([]); setCameraMode(cameraMode === 'samples' ? 'off' : 'samples'); }}>
-                    {cameraMode === 'samples' ? '返回等待摄像头' : '运行板端样本'}
-                  </Button>
+                {isBoardDisplay && cameraMode === 'off' && (
+                  <Button type="primary" loading={connecting} onClick={startLiveCamera}>开启板端摄像头</Button>
                 )}
                 {!isBoardDisplay && cameraMode === 'samples' && <Button size="small" disabled={!telemetry && !publishToBoard} loading={connecting} onClick={startLiveCamera}>{cameraButtonLabel}</Button>}
-                {!isBoardDisplay && cameraMode !== 'off' && (
+                {cameraMode !== 'off' && (
                   <Button size="small" danger onClick={stopCamera}>
                     {cameraMode === 'samples' ? '停止轮播' : '停止采集'}
                   </Button>
@@ -617,20 +617,20 @@ export default function Rk3588CockpitPage() {
             }
           >
             <div className={idle ? 'paddy-preview' : 'capture-viewport'}>
-              {displayFrame ? (
+              {displayFrame && cameraMode !== 'live' ? (
                 <div className="board-sample">
-                  <img src={'data:image/jpeg;base64,' + displayFrame.image} alt="电脑摄像头监测框画面" />
-                  <span className="board-source">电脑摄像头</span>
+                  <img src={'data:image/jpeg;base64,' + displayFrame.image} alt="实时采集画面" />
+                  <span className="board-source">{displayFrame.source === 'board' ? '板端摄像头' : '电脑摄像头'}</span>
                   <div className="board-reading" role="status">
                     <div><Activity size={20} /><strong>{displayFrame.result.detected ? displayFrame.result.top1_class_cn : '未检测到水稻叶片'}</strong></div>
                     {displayFrame.result.detected && <p>{displayFrame.result.device}　{displayFrame.result.inference_ms} ms　置信度 {((displayFrame.result.top1_confidence ?? 0) * 100).toFixed(1)}%</p>}
                   </div>
                 </div>
-              ) : isBoardDisplay && cameraMode !== 'samples' ? (
+              ) : isBoardDisplay && cameraMode === 'off' ? (
                 <div className="edge-waiting" role="status">
                   <Camera size={40} strokeWidth={1.5} color="#34D399" />
-                  <strong>{displayOffline ? '正在重连板端服务' : '等待电脑摄像头画面接入'}</strong>
-                  <span>在电脑端开启摄像头投屏，或选择板端样本。</span>
+                  <strong>{displayOffline ? '正在重连板端服务' : '等待实时摄像头'}</strong>
+                  <span>开启板端摄像头后，手机即可接收推理结果。</span>
                 </div>
               ) : cameraMode === 'live' ? (
                 <>
@@ -829,7 +829,7 @@ export default function Rk3588CockpitPage() {
             <div className="sample-panel-title">
               <h2>田间样本</h2>
               <Space wrap>
-                <Button type="text" href="/rk3588?display=1&input=samples" target="_blank" rel="noreferrer">在板端识别样本</Button>
+                <Button type="text" href="/rk3588?display=1" target="_blank" rel="noreferrer">打开板端实时采集</Button>
                 <Button onClick={() => navigate('/identify')}>上传照片</Button>
               </Space>
             </div>

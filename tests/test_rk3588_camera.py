@@ -1,3 +1,5 @@
+import asyncio
+import json
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock
@@ -150,3 +152,40 @@ def test_display_shares_only_current_presenters_frame():
         client.delete(base + "/display_session", headers=current)
         assert client.get(base + "/display_frame").json() is None
         assert client.post(base + "/infer_frame", files=files, headers=current).status_code == 409
+
+def test_mobile_stream_only_publishes_active_capture_and_expires():
+    async def check():
+        from starlette.datastructures import UploadFile
+
+        buffer = BytesIO()
+        Image.new("RGB", (160, 160), "#444444").save(buffer, format="JPEG")
+        jpeg = buffer.getvalue()
+
+        async def submit(session=None):
+            return await routes_rk3588.infer_camera_frame(UploadFile(BytesIO(jpeg), filename="camera.jpg"), session)
+
+        owner = json.loads((await routes_rk3588.open_display_session("board")).body)["session"]
+        stream = (await routes_rk3588.live_results()).body_iterator
+
+        async def read():
+            record = await asyncio.wait_for(anext(stream), 6)
+            return json.loads(record.removeprefix("data: "))
+
+        try:
+            assert (await read())["state"] == "idle"
+            await submit()
+            assert routes_rk3588._live_result["state"] == "idle"
+            await submit(owner)
+            frame = await read()
+            assert frame["state"] == "live" and frame["source"] == "board"
+            assert frame["result"]["detected"] is False and "image" not in frame
+            assert (await read())["state"] == "idle"
+            await submit(owner)
+            assert (await read())["frame_id"] > frame["frame_id"]
+            await routes_rk3588.close_display_session(owner)
+            assert (await read())["state"] == "idle"
+        finally:
+            await routes_rk3588.close_display_session(owner)
+            await stream.aclose()
+
+    asyncio.run(check())

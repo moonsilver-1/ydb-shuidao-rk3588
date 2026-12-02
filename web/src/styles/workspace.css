@@ -329,3 +329,15 @@
 .field-main .ant-card-small > .ant-card-head .ant-card-head-title {
   font-size: clamp(16px, 1.22vw, 19px); line-height: 1.45;
 }
+
+.mobile-live { max-width: 620px; margin: 0 auto; padding: 24px 18px; color: #173b29; }
+.mobile-live header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+.mobile-live h1 { margin: 0; font-size: 24px; }
+.mobile-live section { background: #fffdf4; border: 1px solid #d3dacb; border-top: 5px solid #31543e; border-radius: 8px; padding: 22px; }
+.mobile-live h2 { font-size: clamp(26px, 6vw, 38px); margin: 0; }
+.mobile-live dl { margin: 16px 0 0; }
+.mobile-live dl div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #dce0d4; padding-block: 9px; }
+.mobile-live dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.mobile-live section + section { margin-top: 16px; }
+.mobile-live section p { overflow-wrap: anywhere; }

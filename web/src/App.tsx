@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import MainLayout from '@/layouts/MainLayout';
+const MobileLivePage = lazy(() => import('@/pages/MobileLivePage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const LiveMonitorPage = lazy(() => import('@/pages/LiveMonitorPage'));
 const PestIdentifyPage = lazy(() => import('@/pages/PestIdentifyPage'));
@@ -18,6 +19,7 @@ export default function App() {
   return (
     <Suspense fallback={<div className="field-loading" role="status">正在打开工作区…</div>}>
     <Routes>
+      <Route path="/mobile/live" element={<MobileLivePage />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<Navigate to="/rk3588" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />

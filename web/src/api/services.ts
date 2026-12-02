@@ -425,6 +425,7 @@ export function orderTurns(turns: AgentTurn[]): AgentTurn[] {
 }
 
 export interface ClassifyResult {
+  shareId?: string;
   top1Class: string;
   top1Confidence: number;
   top5: { cls: string; cls_cn: string; confidence: number }[];
@@ -432,10 +433,22 @@ export interface ClassifyResult {
   filename: string;
 }
 
-export async function classifyImage(file: File, modelId?: string, signal?: AbortSignal): Promise<ClassifyResult> {
+export async function sharePhotoResult(id: string, channel: 'phone' | 'wechat', token = ''): Promise<void> {
+  const response = await fetch('/api/v1/vision/share', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ share_id: id, channel, token: channel === 'wechat' ? token.trim() : undefined }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '发送失败');
+}
+
+export async function classifyImage(file: File, modelId?: string, signal?: AbortSignal, shareable = false): Promise<ClassifyResult> {
   const form = new FormData();
   form.append('file', file);
-  const query = modelId ? `?${new URLSearchParams({ model_id: modelId })}` : '';
+  const params = new URLSearchParams();
+  if (modelId) params.set('model_id', modelId);
+  if (shareable) params.set('shareable', 'true');
+  const query = params.size ? '?' + params : '';
   let res: Response;
   try {
     res = await fetch(`/api/v1/vision/image${query}`, { method: 'POST', body: form, signal });
@@ -451,6 +464,7 @@ export async function classifyImage(file: File, modelId?: string, signal?: Abort
   }
   const data = await res.json();
   return {
+    shareId: data.share_id,
     top1Class: data.top1_class ?? 'unknown',
     top1Confidence: data.top1_confidence ?? 0,
     top5: data.top5 ?? [],

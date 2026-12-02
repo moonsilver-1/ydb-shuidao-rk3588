@@ -42,10 +42,11 @@ import {
   Zap,
 } from 'lucide-react';
 import type { PestKey } from '@/types/domain';
+import SharePhotoResult from '@/components/SharePhotoResult';
 import { FrameAnalysis } from '@/components/FrameAnalysis';
 import { PEST_META } from '@/utils/constants';
 import { plots } from '@/mock/farm';
-import { classifyImage, diagnoseByText } from '@/api/services';
+import { classifyImage, diagnoseByText, sharePhotoResult } from '@/api/services';
 import type { ClassifyResult, TextDiagnosisResult } from '@/api/services';
 import {
   DEMO_SAMPLES,
@@ -83,6 +84,7 @@ function DualEngineImageStudio() {
   }, [searchParams, setEngineMode]);
   const [selectedSample, setSelectedSample] = useState<DemoSample | null>(initialSample);
   const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+  const autoSendPhone = useRef<HTMLInputElement>(null);
   const [originFile, setOriginFile] = useState<File | null>(null);
   const [plotId, setPlotId] = useState<string>(searchParams.get('plotId') ?? initialSample.plotId);
   const [complaint, setComplaint] = useState<string>(initialSample.defaultComplaint);
@@ -150,7 +152,7 @@ function DualEngineImageStudio() {
         }
         if (!file || signal.aborted) return;
 
-        const result = await classifyImage(file, SOTA_MODEL_ID, signal);
+        const result = await classifyImage(file, SOTA_MODEL_ID, signal, Boolean(originFile));
         if (signal.aborted) return;
         const pest = MODEL_PESTS[result.top1Class];
         if (!pest) throw new Error('模型返回了未知的分类标签');
@@ -165,6 +167,14 @@ function DualEngineImageStudio() {
           latency: `${result.inferenceMs}ms`,
         };
         setHistory((prev) => [entry, ...prev].slice(0, 6));
+        if (originFile && result.shareId && autoSendPhone.current?.checked) {
+          try {
+            await sharePhotoResult(result.shareId, 'phone');
+            if (!signal.aborted) message.success('结果已发布到手机接收页');
+          } catch (err) {
+            if (!signal.aborted) message.error(err instanceof Error ? err.message : '发送失败，请点击发送到手机重试');
+          }
+        }
       } catch (error) {
         if (!signal.aborted) setClassificationError(error instanceof Error ? error.message : '分类请求失败');
       } finally {
@@ -324,6 +334,9 @@ function DualEngineImageStudio() {
                   </div>
                   <div style={{ fontSize: 14, color: '#294335' }}>支持 JPG 和 PNG</div>
                 </Upload.Dragger>
+                {isOnlineYolo && <label style={{ display: 'block', marginTop: 8 }}>
+                  <input type="checkbox" ref={autoSendPhone} /> 识别后自动发送到手机
+                </label>}
               </Col>
               <Col xs={24} md={14}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: '#294335', marginBottom: 5 }}>
@@ -402,6 +415,7 @@ function DualEngineImageStudio() {
                       </div>
                     </div>
 
+                    {originFile && yoloResult.shareId && <SharePhotoResult key={yoloResult.shareId} id={yoloResult.shareId} />}
                     {sampleMismatch && selectedSample && <Alert type="warning" showIcon
                       message="分类结果与样本标注不一致"
                       description={'这张样本标注为' + (selectedSample.pest === 'healthy' ? '健康水稻' : PEST_META[selectedSample.pest].name) + '，请复核原图。'}

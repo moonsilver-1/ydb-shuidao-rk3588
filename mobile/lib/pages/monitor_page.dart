@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../widgets/board_live_result.dart';
 
 class MonitorPage extends StatefulWidget {
   const MonitorPage({super.key});
@@ -26,13 +27,14 @@ class _MonitorPageState extends State<MonitorPage> {
     try {
       final env = await ApiService.fetchEnvironment();
       final dev = await ApiService.fetchDevices();
+      if (!mounted) return;
       setState(() {
         _env = env;
         _devices = dev['devices'] ?? [];
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -47,18 +49,18 @@ class _MonitorPageState extends State<MonitorPage> {
     return Scaffold(
       backgroundColor: const Color(0xFF121212),
       body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF2E7D32)))
-            : RefreshIndicator(
+        child: RefreshIndicator(
                 onRefresh: _loadData,
                 color: const Color(0xFF2E7D32),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
                     const Text('实时监测', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 14),
+                    const BoardLiveResult(),
+                    const SizedBox(height: 14),
                     Text(
-                      _devices.isNotEmpty ? '${_devices.length}项登记设备 · 自动刷新' : '等待设备连接...',
+                      _devices.isNotEmpty ? '${_devices.length}项登记设备 · 自动刷新' : (_loading ? '正在读取设备' : '暂无设备数据'),
                       style: const TextStyle(fontSize: 13, color: Colors.white54),
                     ),
                     const SizedBox(height: 20),

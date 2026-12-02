@@ -53,6 +53,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             ],
                           ),
                         ),
+                        IconButton(icon: const Icon(Icons.edit), tooltip: '修改板端地址',
+                          onPressed: _checking ? null : _editServer),
                         if (_serverOnline == true)
                           const Icon(Icons.check_circle, color: Color(0xFF66BB6A), size: 24)
                         else if (_serverOnline == false)
@@ -104,9 +106,41 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _editServer() async {
+    final form = GlobalKey<FormState>();
+    String address = ApiService.baseUrl;
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('板端服务器地址'),
+        content: Form(key: form, child: TextFormField(
+          initialValue: address, keyboardType: TextInputType.url,
+          decoration: const InputDecoration(hintText: 'http://192.168.1.100:8000'),
+          onChanged: (v) => address = v.trim(),
+          validator: (v) {
+            final uri = Uri.tryParse((v ?? '').trim());
+            return uri != null && ['http', 'https'].contains(uri.scheme) && uri.host.isNotEmpty
+                && (uri.path.isEmpty || uri.path == '/') && !uri.hasQuery && !uri.hasFragment
+                ? null : '请填写完整的服务器地址和端口';
+          },
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('取消')),
+          FilledButton(onPressed: () {
+            if (form.currentState!.validate()) Navigator.pop(dialog, address.replaceFirst(RegExp(r'/$'), ''));
+          }, child: const Text('保存')),
+        ],
+      ),
+    );
+    if (saved == null) return;
+    await ApiService.setBaseUrl(saved);
+    if (mounted) await _checkServer();
+  }
+
   Future<void> _checkServer() async {
     setState(() { _checking = true; });
     final ok = await ApiService.checkHealth();
+    if (!mounted) return;
     setState(() { _checking = false; _serverOnline = ok; });
   }
 
